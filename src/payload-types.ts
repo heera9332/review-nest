@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    businesses: Business;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,6 +79,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    businesses: BusinessesSelect<false> | BusinessesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -123,6 +125,9 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: string;
+  displayName?: string | null;
+  role: 'admin' | 'subscriber' | 'vendor';
+  status?: ('active' | 'blocked' | 'pending') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -164,6 +169,51 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "businesses".
+ */
+export interface Business {
+  id: string;
+  name: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  owner: string | User;
+  description?: string | null;
+  category?:
+    ('restaurant' | 'retail' | 'professional-services' | 'healthcare' | 'education' | 'technology' | 'other') | null;
+  email?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  address?: {
+    street?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+  };
+  logo?: (string | null) | Media;
+  banner?: (string | null) | Media;
+  googleReviewUrl: string;
+  status: 'active' | 'inactive' | 'suspended';
+  settings?: {
+    primaryColor?: string | null;
+    showRatingStars?: boolean | null;
+    showDescription?: boolean | null;
+  };
+  savedReviews?:
+    | {
+        locale: 'en' | 'hi';
+        review: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -193,6 +243,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: string | Media;
+      } | null)
+    | ({
+        relationTo: 'businesses';
+        value: string | Business;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -241,6 +295,9 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  displayName?: T;
+  role?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -276,6 +333,50 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "businesses_select".
+ */
+export interface BusinessesSelect<T extends boolean = true> {
+  name?: T;
+  generateSlug?: T;
+  slug?: T;
+  owner?: T;
+  description?: T;
+  category?: T;
+  email?: T;
+  phone?: T;
+  website?: T;
+  address?:
+    | T
+    | {
+        street?: T;
+        city?: T;
+        state?: T;
+        postalCode?: T;
+        country?: T;
+      };
+  logo?: T;
+  banner?: T;
+  googleReviewUrl?: T;
+  status?: T;
+  settings?:
+    | T
+    | {
+        primaryColor?: T;
+        showRatingStars?: T;
+        showDescription?: T;
+      };
+  savedReviews?:
+    | T
+    | {
+        locale?: T;
+        review?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

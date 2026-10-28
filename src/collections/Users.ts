@@ -2,12 +2,50 @@ import type { CollectionConfig } from 'payload'
 
 export const Users: CollectionConfig = {
   slug: 'users',
+
   admin: {
     useAsTitle: 'email',
   },
+
   auth: true,
+
   fields: [
-    // Email added by default
-    // Add more fields as needed
+    { name: 'displayName', label: 'Display Name', type: 'text' },
+
+    {
+      name: 'role',
+      type: 'select',
+      options: [
+        {
+          label: 'Admin',
+          value: 'admin',
+        },
+        {
+          label: 'User',
+          value: 'subscriber',
+        },
+        {
+          label: 'Vendor',
+          value: 'vendor',
+        },
+      ],
+      defaultValue: 'subscriber',
+      required: true,
+      saveToJWT: true,
+    },
+
+    /* ---------------------------
+     * Account Status
+     * --------------------------- */
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'active',
+      options: [
+        { label: 'Active', value: 'active' },
+        { label: 'Blocked', value: 'blocked' },
+        { label: 'Pending', value: 'pending' },
+      ],
+    },
   ],
 }
