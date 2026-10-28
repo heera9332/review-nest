@@ -25,12 +25,13 @@ export interface UserNavProps {
 export function UserNav({ user }: UserNavProps) {
   const displayName = user?.name || user?.email?.split('@')[0] || 'Vendor'
   const email = user?.email || 'vendor@reviewnest.com'
-  const initials = displayName
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || 'VD'
+  const initials =
+    displayName
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'VD'
 
   const handleLogout = async () => {
     try {
@@ -78,19 +79,9 @@ export function UserNav({ user }: UserNavProps) {
             <span>Dashboard</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem render={<Link href="/dashboard#businesses" />}>
-            <Building2 className="mr-2 h-4 w-4 text-muted-foreground" />
-            <span>My Businesses</span>
-          </DropdownMenuItem>
-
           <DropdownMenuItem render={<Link href="/dashboard#settings" />}>
             <Settings className="mr-2 h-4 w-4 text-muted-foreground" />
-            <span>Account Settings</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuItem render={<Link href="/" target="_blank" />}>
-            <ExternalLink className="mr-2 h-4 w-4 text-muted-foreground" />
-            <span>View Public Site</span>
+            <span>My Account</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 

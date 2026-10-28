@@ -37,13 +37,13 @@ export function Navbar() {
         {/* Desktop CTA actions */}
         <div className="hidden items-center gap-3.5 md:flex">
           <Link
-            href="/admin"
+            href="/login"
             className="text-sm font-medium text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded px-2.5 py-1.5"
           >
             Sign In
           </Link>
           <Link
-            href="/admin"
+            href="/signup"
             className="group inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
           >
             Get Started
@@ -79,14 +79,14 @@ export function Navbar() {
             ))}
             <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-neutral-100">
               <Link
-                href="/admin"
+                href="/login"
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center rounded-lg border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
               >
                 Sign In
               </Link>
               <Link
-                href="/admin"
+                href="/signup"
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 shadow-xs"
               >

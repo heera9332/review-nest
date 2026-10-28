@@ -190,7 +190,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       'Community & email support',
     ],
     ctaText: 'Get Started Free',
-    ctaHref: '/admin',
+    ctaHref: '/signup',
   },
   {
     name: 'Pro',
@@ -207,7 +207,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       'Priority email support',
     ],
     ctaText: 'Start with Pro',
-    ctaHref: '/admin',
+    ctaHref: '/signup',
   },
   {
     name: 'Business',
@@ -222,7 +222,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       'Dedicated onboarding assistance',
     ],
     ctaText: 'Inquire for Business',
-    ctaHref: '/admin',
+    ctaHref: '/signup',
   },
 ]
 

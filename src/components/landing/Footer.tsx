@@ -64,13 +64,13 @@ export function Footer() {
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-600">
               <li>
-                <Link href="/admin" className="hover:text-neutral-900 transition-colors">
-                  Client Sign In
+                <Link href="/login" className="hover:text-neutral-900 transition-colors">
+                  Vendor Sign In
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="hover:text-neutral-900 transition-colors">
-                  Admin Panel
+                <Link href="/signup" className="hover:text-neutral-900 transition-colors">
+                  Create Account
                 </Link>
               </li>
               <li>

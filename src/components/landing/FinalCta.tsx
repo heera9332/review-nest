@@ -16,7 +16,7 @@ export function FinalCta() {
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
-            href="/admin"
+            href="/signup"
             className="group inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
           >
             Get Started Free
@@ -24,7 +24,7 @@ export function FinalCta() {
           </Link>
 
           <Link
-            href="/admin"
+            href="/login"
             className="inline-flex w-full sm:w-auto items-center justify-center rounded-lg border border-neutral-700 bg-neutral-800/80 px-6 py-3 text-sm font-medium text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
           >
             Sign In to Existing Account
