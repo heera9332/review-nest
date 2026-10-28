@@ -11,6 +11,11 @@ export const Users: CollectionConfig = {
 
   fields: [
     {
+      name: 'name',
+      type: 'text',
+      label: 'Full Name',
+    },
+    {
       name: 'role',
       type: 'select',
       options: [

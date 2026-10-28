@@ -15,6 +15,7 @@ import {
 export function DashboardBreadcrumb() {
   const pathname = usePathname()
   const isBusinesses = pathname.startsWith('/dashboard/businesses')
+  const isAccount = pathname.startsWith('/dashboard/account')
 
   return (
     <Breadcrumb>
@@ -30,6 +31,8 @@ export function DashboardBreadcrumb() {
         <BreadcrumbItem>
           {isBusinesses ? (
             <BreadcrumbPage>Businesses</BreadcrumbPage>
+          ) : isAccount ? (
+            <BreadcrumbPage>My Account</BreadcrumbPage>
           ) : (
             <BreadcrumbPage>Dashboard</BreadcrumbPage>
           )}

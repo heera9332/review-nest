@@ -88,7 +88,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                     user={
                       user
                         ? {
-                            name: user.email?.split('@')[0],
+                            name: (user as { name?: string | null }).name || user.email?.split('@')[0],
                             email: user.email,
                           }
                         : null

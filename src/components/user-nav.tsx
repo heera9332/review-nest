@@ -79,7 +79,7 @@ export function UserNav({ user }: UserNavProps) {
             <span>Dashboard</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem render={<Link href="/dashboard#settings" />}>
+          <DropdownMenuItem render={<Link href="/dashboard/account" />}>
             <Settings className="mr-2 h-4 w-4 text-muted-foreground" />
             <span>My Account</span>
           </DropdownMenuItem>

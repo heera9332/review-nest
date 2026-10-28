@@ -48,6 +48,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'div'>)
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          name: displayName,
           displayName,
           email,
           password,
