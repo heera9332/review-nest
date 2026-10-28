@@ -18,16 +18,12 @@ import {
   X,
 } from 'lucide-react'
 
-export interface BusinessItem {
-  id: string
-  name: string
-  category?: string
-  slug: string
-  status: string
-  googleReviewUrl?: string
-  logoUrl?: string
-  updatedAt?: string
-}
+import {
+  BusinessFormModal,
+  BusinessFormData,
+} from '@/components/businesses/BusinessFormModal'
+
+export type BusinessItem = BusinessFormData
 
 export function DashboardClientView({
   initialBusinesses = [],
@@ -46,13 +42,9 @@ export function DashboardClientView({
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingBusiness, setEditingBusiness] = useState<BusinessItem | null>(null)
-  const [formName, setFormName] = useState('')
-  const [formCategory, setFormCategory] = useState('')
-  const [formSlug, setFormSlug] = useState('')
-  const [formGoogleUrl, setFormGoogleUrl] = useState('')
-  const [formStatus, setFormStatus] = useState('active')
 
-  const handleCopyLink = (id: string, slug: string) => {
+  const handleCopyLink = (id?: string, slug?: string) => {
+    if (!id || !slug) return
     navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
     setCopiedId(id)
     setTimeout(() => setCopiedId(null), 2000)
@@ -68,71 +60,27 @@ export function DashboardClientView({
 
   const openCreateModal = () => {
     setEditingBusiness(null)
-    setFormName('')
-    setFormCategory('General Business')
-    setFormSlug('')
-    setFormGoogleUrl('')
-    setFormStatus('active')
     setIsModalOpen(true)
   }
 
   const openEditModal = (b: BusinessItem) => {
     setEditingBusiness(b)
-    setFormName(b.name)
-    setFormCategory(b.category || 'General Business')
-    setFormSlug(b.slug)
-    setFormGoogleUrl(b.googleReviewUrl || '')
-    setFormStatus(b.status || 'active')
     setIsModalOpen(true)
   }
 
-  const handleSaveBusiness = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!formName.trim()) return
-
-    const slug = formSlug.trim() || formName.toLowerCase().replace(/[^a-z0-9]/g, '-')
-
-    if (editingBusiness) {
-      const updatedList = businesses.map((b) =>
-        b.id === editingBusiness.id
-          ? {
-              ...b,
-              name: formName.trim(),
-              category: formCategory.trim(),
-              slug,
-              googleReviewUrl: formGoogleUrl.trim() || undefined,
-              status: formStatus,
-            }
-          : b
-      )
-      setBusinesses(updatedList)
-      if (selectedEmbedBusiness?.id === editingBusiness.id) {
-        setSelectedEmbedBusiness({
-          ...selectedEmbedBusiness,
-          name: formName.trim(),
-          category: formCategory.trim(),
-          slug,
-          googleReviewUrl: formGoogleUrl.trim() || undefined,
-          status: formStatus,
-        })
+  const handleBusinessSaved = (savedDoc: BusinessFormData) => {
+    setBusinesses((prev) => {
+      const idx = prev.findIndex((b) => b.id === savedDoc.id)
+      if (idx !== -1) {
+        const next = [...prev]
+        next[idx] = savedDoc as BusinessItem
+        return next
       }
-    } else {
-      const newBusiness: BusinessItem = {
-        id: `biz-${Date.now()}`,
-        name: formName.trim(),
-        category: formCategory.trim(),
-        slug,
-        status: formStatus,
-        googleReviewUrl: formGoogleUrl.trim() || undefined,
-        updatedAt: new Date().toISOString(),
-      }
-      setBusinesses([newBusiness, ...businesses])
-      if (!selectedEmbedBusiness) {
-        setSelectedEmbedBusiness(newBusiness)
-      }
+      return [savedDoc as BusinessItem, ...prev]
+    })
+    if (!selectedEmbedBusiness || selectedEmbedBusiness.id === savedDoc.id) {
+      setSelectedEmbedBusiness(savedDoc as BusinessItem)
     }
-
-    setIsModalOpen(false)
   }
 
   const filteredBusinesses = businesses.filter((b) => {
@@ -520,119 +468,13 @@ export function DashboardClientView({
         </div>
       </div>
 
-      {/* Add / Edit Business Modal Dialog */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-semibold text-foreground">
-                {editingBusiness ? 'Edit Business Profile' : 'Add New Business Profile'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveBusiness} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Business Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Pine &amp; Oak Dental"
-                  value={formName}
-                  onChange={(e) => {
-                    setFormName(e.target.value)
-                    if (!editingBusiness && !formSlug) {
-                      setFormSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '-'))
-                    }
-                  }}
-                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Category / Industry
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Healthcare, Dental, Hospitality"
-                  value={formCategory}
-                  onChange={(e) => setFormCategory(e.target.value)}
-                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Review Page URL Slug *
-                </label>
-                <div className="mt-1.5 flex items-center rounded-md border bg-muted/40 px-2.5">
-                  <span className="text-xs text-muted-foreground">reviewnest.com/</span>
-                  <input
-                    type="text"
-                    required
-                    placeholder="my-business"
-                    value={formSlug}
-                    onChange={(e) => setFormSlug(e.target.value)}
-                    className="w-full bg-transparent py-2 pl-1 text-xs text-foreground focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Google Review Destination URL
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://g.page/r/..."
-                  value={formGoogleUrl}
-                  onChange={(e) => setFormGoogleUrl(e.target.value)}
-                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Status
-                </label>
-                <select
-                  value={formStatus}
-                  onChange={(e) => setFormStatus(e.target.value)}
-                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-2 pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs"
-                >
-                  {editingBusiness ? 'Save Changes' : 'Create Business'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Add / Edit Business Modal Dialog (ALL FIELDS) */}
+      <BusinessFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSaved={handleBusinessSaved}
+        initialData={editingBusiness}
+      />
     </div>
   )
 }

@@ -49,6 +49,17 @@ export const Businesses: CollectionConfig = {
     },
   },
 
+  hooks: {
+    beforeChange: [
+      ({ req, data, operation }) => {
+        if (operation === 'create' && req.user && !data.owner) {
+          data.owner = req.user.id
+        }
+        return data
+      },
+    ],
+  },
+
   fields: [
     {
       name: 'name',
