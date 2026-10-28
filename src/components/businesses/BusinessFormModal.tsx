@@ -286,6 +286,10 @@ export function BusinessFormModal({
         address: data.doc.address,
         settings: data.doc.settings,
         savedReviews: data.doc.savedReviews,
+        logo: data.doc.logo,
+        logoUrl: typeof data.doc.logo === 'object' ? data.doc.logo?.url : undefined,
+        banner: data.doc.banner,
+        bannerUrl: typeof data.doc.banner === 'object' ? data.doc.banner?.url : undefined,
         updatedAt: data.doc.updatedAt,
       }
 
