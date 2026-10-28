@@ -51,6 +51,8 @@ export async function PATCH(
       address,
       settings,
       savedReviews,
+      logo,
+      banner,
     } = body
 
     const updateData: Record<string, unknown> = {}
@@ -102,6 +104,9 @@ export async function PATCH(
         }))
         .filter((r: { review: string }) => r.review.length > 0)
     }
+
+    if (logo !== undefined) updateData.logo = logo || null
+    if (banner !== undefined) updateData.banner = banner || null
 
     const updated = await payload.update({
       collection: 'businesses',

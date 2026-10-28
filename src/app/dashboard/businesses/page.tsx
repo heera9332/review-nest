@@ -30,6 +30,11 @@ export default async function BusinessesPage() {
         logoUrl = (doc.logo as { url?: string }).url || undefined
       }
 
+      let bannerUrl: string | undefined
+      if (doc.banner && typeof doc.banner === 'object' && 'url' in doc.banner) {
+        bannerUrl = (doc.banner as { url?: string }).url || undefined
+      }
+
       return {
         id: String(doc.id),
         name: doc.name,
@@ -45,6 +50,7 @@ export default async function BusinessesPage() {
         settings: doc.settings || undefined,
         savedReviews: doc.savedReviews || undefined,
         logoUrl,
+        bannerUrl,
         updatedAt: doc.updatedAt,
       }
     })

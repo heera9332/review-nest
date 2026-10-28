@@ -22,6 +22,8 @@ import {
   Store,
   Phone,
   Mail,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -77,7 +79,24 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
   const [postalCode, setPostalCode] = useState(initialData?.address?.postalCode || '')
   const [country, setCountry] = useState(initialData?.address?.country || '')
 
-  // 4. Saved Reviews
+  // 4. Media Upload States: Logo & Banner
+  const [logoId, setLogoId] = useState<string | null>(
+    typeof initialData?.logo === 'string'
+      ? initialData.logo
+      : (initialData?.logo as { id: string })?.id || null,
+  )
+  const [logoUrl, setLogoUrl] = useState<string | null>(initialData?.logoUrl || null)
+  const [logoUploading, setLogoUploading] = useState(false)
+
+  const [bannerId, setBannerId] = useState<string | null>(
+    typeof initialData?.banner === 'string'
+      ? initialData.banner
+      : (initialData?.banner as { id: string })?.id || null,
+  )
+  const [bannerUrl, setBannerUrl] = useState<string | null>(initialData?.bannerUrl || null)
+  const [bannerUploading, setBannerUploading] = useState(false)
+
+  // 5. Saved Reviews
   const [savedReviews, setSavedReviews] = useState<Array<{ locale: 'en' | 'hi'; review: string }>>(
     Array.isArray(initialData?.savedReviews) && initialData.savedReviews.length > 0
       ? initialData.savedReviews.map((r) => ({ locale: r.locale, review: r.review }))
@@ -88,6 +107,59 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
           },
         ],
   )
+
+  const handleFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: 'logo' | 'banner',
+  ) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (type === 'logo') setLogoUploading(true)
+    else setBannerUploading(true)
+    setError(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const res = await fetch('/api/vendor/upload', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data?.error || `Failed to upload ${type}.`)
+      }
+
+      if (type === 'logo') {
+        setLogoId(data.doc.id)
+        setLogoUrl(data.doc.url)
+      } else {
+        setBannerId(data.doc.id)
+        setBannerUrl(data.doc.url)
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : `Failed to upload ${type}.`
+      setError(msg)
+    } finally {
+      if (type === 'logo') setLogoUploading(false)
+      else setBannerUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const handleRemoveMedia = (type: 'logo' | 'banner') => {
+    if (type === 'logo') {
+      setLogoId(null)
+      setLogoUrl(null)
+    } else {
+      setBannerId(null)
+      setBannerUrl(null)
+    }
+  }
 
   const handleNameChange = (val: string) => {
     setName(val)
@@ -382,7 +454,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
             </CardContent>
           </Card>
 
-          {/* CARD 2: Review Destination & Custom Branding */}
+          {/* CARD 2: Visual Media & Branding (Logo, Banner & Colors) */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="border-b bg-muted/10 pb-4">
               <div className="flex items-center gap-2">
@@ -391,16 +463,142 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                 </div>
                 <div>
                   <CardTitle className="text-sm font-semibold text-foreground">
-                    2. Google Review Destination &amp; Branding
+                    2. Visual Branding, Logo &amp; Banner
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Connect where customers are redirected and customize page colors.
+                    Upload your official business logo and cover banner image.
                   </CardDescription>
                 </div>
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4 pt-5">
+            <CardContent className="space-y-5 pt-5">
+              {/* Media Upload Grid: Logo & Banner */}
+              <div className="grid gap-6 sm:grid-cols-2">
+                {/* LOGO UPLOAD */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                    <span>Business Logo</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">1:1 Square</span>
+                  </label>
+
+                  <div className="flex items-center gap-4 rounded-lg border border-dashed bg-muted/20 p-4">
+                    {/* Thumbnail / Avatar */}
+                    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border bg-background overflow-hidden shadow-2xs">
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt="Logo preview"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-full w-full items-center justify-center font-bold text-white text-base"
+                          style={{ backgroundColor: primaryColor }}
+                        >
+                          {name ? name.slice(0, 2).toUpperCase() : 'RN'}
+                        </div>
+                      )}
+                      {logoUploading && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Actions */}
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer transition shadow-2xs">
+                          <Upload className="h-3 w-3 text-muted-foreground" />
+                          <span>{logoUrl ? 'Change Logo' : 'Upload Logo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleFileUpload(e, 'logo')}
+                            disabled={logoUploading}
+                            className="sr-only"
+                          />
+                        </label>
+                        {logoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMedia('logo')}
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive transition cursor-pointer"
+                            title="Remove logo"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">
+                        PNG, JPG, SVG, WebP up to 10MB.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* BANNER UPLOAD */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                    <span>Cover Banner</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">Header Cover</span>
+                  </label>
+
+                  <div className="relative rounded-lg border border-dashed bg-muted/20 p-3 flex flex-col justify-between min-h-[96px] overflow-hidden">
+                    {bannerUrl ? (
+                      <div className="relative h-16 w-full rounded-md overflow-hidden mb-2 border">
+                        <img
+                          src={bannerUrl}
+                          alt="Banner preview"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMedia('banner')}
+                          className="absolute right-1.5 top-1.5 rounded-md bg-black/60 p-1 text-white hover:bg-destructive transition cursor-pointer"
+                          title="Remove banner"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 py-1 text-muted-foreground text-xs">
+                        <ImageIcon className="h-5 w-5 text-muted-foreground/60" />
+                        <span className="text-[11px]">No cover banner uploaded</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-1">
+                      <label className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer transition shadow-2xs">
+                        <Upload className="h-3 w-3 text-muted-foreground" />
+                        <span>{bannerUrl ? 'Change Banner' : 'Upload Banner'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileUpload(e, 'banner')}
+                          disabled={bannerUploading}
+                          className="sr-only"
+                        />
+                      </label>
+                      <span className="text-[10px] text-muted-foreground">
+                        Wide banner (e.g. 1200x400)
+                      </span>
+                    </div>
+
+                    {bannerUploading && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white rounded-lg">
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        <span className="text-xs">Uploading banner...</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Google Review Destination URL */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground flex items-center justify-between">
                   <span>Google Review Destination URL (or Place ID) *</span>
@@ -415,8 +613,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   className="text-xs font-mono"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Customers are redirected to this link when they click &quot;Continue to Google
-                  Reviews&quot;.
+                  Customers are redirected to this link when they click &quot;Continue to Google Reviews&quot;.
                 </p>
               </div>
 
@@ -694,52 +891,77 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
 
             <CardContent className="pt-4 space-y-4">
               {/* Mockup Preview Shell */}
-              <div className="rounded-xl border bg-white p-4 text-center shadow-xs">
-                {/* Header Avatar / Logo */}
-                <div
-                  className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl text-white font-bold text-sm shadow-xs"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  {name ? name.slice(0, 2).toUpperCase() : 'RN'}
+              <div className="rounded-xl border bg-white overflow-hidden shadow-xs">
+                {/* Banner in preview */}
+                {bannerUrl ? (
+                  <div
+                    className="h-24 w-full bg-cover bg-center"
+                    style={{ backgroundImage: `url(${bannerUrl})` }}
+                  />
+                ) : (
+                  <div
+                    className="h-16 w-full opacity-90"
+                    style={{
+                      background: `linear-gradient(135deg, ${primaryColor} 0%, #1e1b4b 100%)`,
+                    }}
+                  />
+                )}
+
+                <div className="p-4 pt-0 text-center">
+                  {/* Header Avatar / Logo */}
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt={name || 'Logo preview'}
+                      className="mx-auto h-14 w-14 rounded-xl object-cover shadow-xs border-2 border-white -mt-7 relative z-10 bg-white"
+                    />
+                  ) : (
+                    <div
+                      className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl text-white font-bold text-base shadow-xs border-2 border-white -mt-7 relative z-10"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      {name ? name.slice(0, 2).toUpperCase() : 'RN'}
+                    </div>
+                  )}
+
+                  <h3 className="mt-2.5 text-sm font-bold text-neutral-900">
+                    {name || 'Your Business Name'}
+                  </h3>
+                  <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600 capitalize mt-1">
+                    {category || 'General Business'}
+                  </span>
+
+                  {showDescription && (
+                    <p className="mt-2 text-xs text-neutral-500 line-clamp-2">
+                      {description || 'Customer satisfaction is our highest priority.'}
+                    </p>
+                  )}
+
+                  {/* Rating Stars Mockup */}
+                  {showRatingStars && (
+                    <div className="my-3 flex items-center justify-center gap-1">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Prompt Mockup */}
+                  {savedReviews.length > 0 && savedReviews[0].review && (
+                    <div className="my-3 rounded-md bg-neutral-50 p-2.5 text-left border border-neutral-100 text-[11px] text-neutral-600 italic">
+                      &quot;{savedReviews[0].review}&quot;
+                    </div>
+                  )}
+
+                  {/* CTA Button */}
+                  <button
+                    type="button"
+                    className="mt-2 w-full rounded-lg py-2 text-xs font-semibold text-white shadow-xs transition"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    Continue to Google Reviews
+                  </button>
                 </div>
-
-                <h3 className="mt-2.5 text-sm font-bold text-neutral-900">
-                  {name || 'Your Business Name'}
-                </h3>
-                <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600 capitalize mt-1">
-                  {category || 'General Business'}
-                </span>
-
-                {showDescription && (
-                  <p className="mt-2 text-xs text-neutral-500 line-clamp-2">
-                    {description || 'Customer satisfaction is our highest priority.'}
-                  </p>
-                )}
-
-                {/* Rating Stars Mockup */}
-                {showRatingStars && (
-                  <div className="my-3 flex items-center justify-center gap-1">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                )}
-
-                {/* Prompt Mockup */}
-                {savedReviews.length > 0 && savedReviews[0].review && (
-                  <div className="my-3 rounded-md bg-neutral-50 p-2.5 text-left border border-neutral-100 text-[11px] text-neutral-600 italic">
-                    &quot;{savedReviews[0].review}&quot;
-                  </div>
-                )}
-
-                {/* CTA Button */}
-                <button
-                  type="button"
-                  className="mt-2 w-full rounded-lg py-2 text-xs font-semibold text-white shadow-xs transition"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  Continue to Google Reviews
-                </button>
               </div>
 
               {/* URL Preview */}

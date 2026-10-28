@@ -66,6 +66,8 @@ export async function POST(req: Request) {
       address,
       settings,
       savedReviews,
+      logo,
+      banner,
     } = body
 
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -120,6 +122,8 @@ export async function POST(req: Request) {
         showRatingStars: settings?.showRatingStars ?? true,
         showDescription: settings?.showDescription ?? true,
       },
+      logo: logo || undefined,
+      banner: banner || undefined,
       savedReviews: Array.isArray(savedReviews) && savedReviews.length > 0
         ? savedReviews.map((r: { locale?: string; review?: string }) => ({
             locale: (r.locale === 'hi' ? 'hi' : 'en') as 'en' | 'hi',

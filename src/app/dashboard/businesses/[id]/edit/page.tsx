@@ -52,6 +52,28 @@ export default async function EditBusinessPage({
     redirect('/dashboard/businesses')
   }
 
+  let logoUrl: string | undefined
+  let logoId: string | undefined
+  if (businessDoc.logo) {
+    if (typeof businessDoc.logo === 'object' && 'url' in businessDoc.logo) {
+      logoUrl = (businessDoc.logo as { url?: string }).url || undefined
+      logoId = String((businessDoc.logo as { id?: string }).id || '')
+    } else if (typeof businessDoc.logo === 'string') {
+      logoId = businessDoc.logo
+    }
+  }
+
+  let bannerUrl: string | undefined
+  let bannerId: string | undefined
+  if (businessDoc.banner) {
+    if (typeof businessDoc.banner === 'object' && 'url' in businessDoc.banner) {
+      bannerUrl = (businessDoc.banner as { url?: string }).url || undefined
+      bannerId = String((businessDoc.banner as { id?: string }).id || '')
+    } else if (typeof businessDoc.banner === 'string') {
+      bannerId = businessDoc.banner
+    }
+  }
+
   const initialData: BusinessFormData = {
     id: String(businessDoc.id),
     name: businessDoc.name,
@@ -66,6 +88,10 @@ export default async function EditBusinessPage({
     address: businessDoc.address || undefined,
     settings: businessDoc.settings || undefined,
     savedReviews: businessDoc.savedReviews || undefined,
+    logo: logoId,
+    logoUrl,
+    banner: bannerId,
+    bannerUrl,
     updatedAt: businessDoc.updatedAt,
   }
 
