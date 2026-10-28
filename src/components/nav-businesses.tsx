@@ -56,7 +56,7 @@ export function NavBusinesses({
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between px-2">
         <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          My Businesses ({businesses.length})
+          Businesses ({businesses.length})
         </SidebarGroupLabel>
         <SidebarGroupAction
           title="Add Business"
@@ -160,16 +160,6 @@ export function NavBusinesses({
             </SidebarMenuItem>
           ))
         )}
-
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            render={<Link href="/dashboard#create" />}
-            className="text-xs text-muted-foreground hover:text-foreground border border-dashed border-border/70 mt-1"
-          >
-            <Plus className="h-3.5 w-3.5 text-indigo-600" />
-            <span>Create New Business</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
   )

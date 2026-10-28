@@ -43,6 +43,33 @@ export function TeamSwitcher({
     return null
   }
 
+  // If single workspace, render clean direct brand header linking to dashboard
+  if (teams.length <= 1) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            size="lg"
+            render={<Link href="/dashboard" />}
+            className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition"
+          >
+            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+              {activeTeam.logo}
+            </div>
+            <div className="grid flex-1 text-left text-sm leading-tight">
+              <span className="truncate font-semibold text-foreground tracking-tight">
+                {activeTeam.name}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {activeTeam.plan}
+              </span>
+            </div>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -55,7 +82,7 @@ export function TeamSwitcher({
               />
             }
           >
-            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
               {activeTeam.logo}
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight">

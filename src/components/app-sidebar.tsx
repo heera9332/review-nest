@@ -3,12 +3,10 @@
 import * as React from "react"
 import {
   LayoutDashboard,
-  Building2,
   Globe,
-  Settings,
-  Store,
   QrCode,
-  Share2,
+  Code2,
+  Store,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -26,57 +24,28 @@ export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 }
 
 export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
+  // Clean, focused navigation for vendor users without unnecessary nested accordions or duplicate menus
   const navMain = [
     {
-      title: "Overview",
+      title: "Dashboard",
       url: "/dashboard",
       icon: <LayoutDashboard className="size-4" />,
       isActive: true,
-      items: [
-        {
-          title: "Dashboard Home",
-          url: "/dashboard",
-        },
-        {
-          title: "Public Review Pages",
-          url: "/dashboard#pages",
-        },
-        {
-          title: "Website Embeds",
-          url: "/dashboard#embeds",
-        },
-      ],
     },
     {
-      title: "Businesses",
-      url: "/dashboard#businesses",
-      icon: <Building2 className="size-4" />,
-      isActive: true,
-      items: [
-        {
-          title: "All Businesses",
-          url: "/dashboard#businesses",
-        },
-        {
-          title: "QR Codes",
-          url: "/dashboard#qr-codes",
-        },
-      ],
+      title: "Review Pages",
+      url: "/dashboard#pages",
+      icon: <Globe className="size-4" />,
     },
     {
-      title: "Settings",
-      url: "/dashboard#settings",
-      icon: <Settings className="size-4" />,
-      items: [
-        {
-          title: "Workspace Profile",
-          url: "/dashboard#settings",
-        },
-        {
-          title: "Review Sharing",
-          url: "/dashboard#pages",
-        },
-      ],
+      title: "QR Codes",
+      url: "/dashboard#qr-codes",
+      icon: <QrCode className="size-4" />,
+    },
+    {
+      title: "Embed Widgets",
+      url: "/dashboard#embeds",
+      icon: <Code2 className="size-4" />,
     },
   ]
 
@@ -95,10 +64,10 @@ export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Core Navigation */}
+        {/* Essential Navigation Links */}
         <NavMain items={navMain} />
 
-        {/* Dynamic Real Businesses in Sidebar */}
+        {/* Dynamic Businesses List & Add Action */}
         <NavBusinesses businesses={businesses} />
       </SidebarContent>
 
