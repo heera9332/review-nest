@@ -125,7 +125,6 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: string;
-  displayName?: string | null;
   role: 'admin' | 'subscriber' | 'vendor';
   status?: ('active' | 'blocked' | 'pending') | null;
   updatedAt: string;
@@ -295,7 +294,6 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  displayName?: T;
   role?: T;
   status?: T;
   updatedAt?: T;
