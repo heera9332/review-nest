@@ -1,11 +1,19 @@
 import { headers as getHeaders } from 'next/headers.js'
-import Image from 'next/image'
+import Link from 'next/link'
 import { getPayload } from 'payload'
 import React from 'react'
-import { fileURLToPath } from 'url'
-
 import config from '@/payload.config'
-import './styles.css'
+
+import { Navbar } from '@/components/landing/Navbar'
+import { Hero } from '@/components/landing/Hero'
+import { ValueProposition } from '@/components/landing/ValueProposition'
+import { Features } from '@/components/landing/Features'
+import { HowItWorks } from '@/components/landing/HowItWorks'
+import { ProductPreview } from '@/components/landing/ProductPreview'
+import { Pricing } from '@/components/landing/Pricing'
+import { Faq } from '@/components/landing/Faq'
+import { FinalCta } from '@/components/landing/FinalCta'
+import { Footer } from '@/components/landing/Footer'
 
 export default async function HomePage() {
   const headers = await getHeaders()
@@ -13,47 +21,55 @@ export default async function HomePage() {
   const payload = await getPayload({ config: payloadConfig })
   const { user } = await payload.auth({ headers })
 
-  const fileURL = `vscode://file/${fileURLToPath(import.meta.url)}`
-
   return (
-    <div className="home min-h-screen bg-neutral-900 text-white flex flex-col items-center justify-between p-8">
-      <div className="content flex flex-col items-center justify-center flex-grow">
-        <picture>
-          <source srcSet="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-favicon.svg" />
-          <Image
-            alt="Payload Logo"
-            height={65}
-            src="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-favicon.svg"
-            width={65}
-          />
-        </picture>
-        {!user && <h1 className="text-4xl font-bold my-6 text-center">Welcome to your new project.</h1>}
-        {user && <h1 className="text-4xl font-bold my-6 text-center">Welcome back, {user.email}</h1>}
-        <div className="links flex items-center gap-3">
-          <a
-            className="admin px-3 py-1 bg-white text-black rounded font-medium hover:bg-neutral-200 transition"
+    <div className="flex min-h-screen flex-col bg-white text-neutral-900">
+      {/* Authenticated user top bar alert (if logged in) */}
+      {user && (
+        <aside
+          aria-label="Account status"
+          className="border-b border-indigo-100 bg-indigo-50/90 px-4 py-2 text-center text-xs text-indigo-900"
+        >
+          <span>Signed in as <strong>{user.email}</strong>. </span>
+          <Link
             href={payloadConfig.routes.admin}
-            rel="noopener noreferrer"
-            target="_blank"
+            className="font-semibold underline hover:text-indigo-700 ml-1"
           >
-            Go to admin panel
-          </a>
-          <a
-            className="docs px-3 py-1 bg-transparent text-white border border-white rounded font-medium hover:bg-white/10 transition"
-            href="https://payloadcms.com/docs"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Documentation
-          </a>
-        </div>
-      </div>
-      <div className="footer flex items-center gap-2 text-sm text-neutral-400">
-        <p>Update this page by editing</p>
-        <a className="codeLink bg-neutral-800 text-white px-2 py-0.5 rounded font-mono" href={fileURL}>
-          <code>app/(frontend)/page.tsx</code>
-        </a>
-      </div>
+            Go to Admin Dashboard &rarr;
+          </Link>
+        </aside>
+      )}
+
+      {/* 1. Navigation */}
+      <Navbar />
+
+      <main className="flex-grow">
+        {/* 2. Hero Section */}
+        <Hero />
+
+        {/* 3. Trust / Value Proposition */}
+        <ValueProposition />
+
+        {/* 4. Features */}
+        <Features />
+
+        {/* 5. How It Works */}
+        <HowItWorks />
+
+        {/* 6. Product Preview */}
+        <ProductPreview />
+
+        {/* 7. Pricing */}
+        <Pricing />
+
+        {/* 8. FAQ */}
+        <Faq />
+
+        {/* 9. Final CTA */}
+        <FinalCta />
+      </main>
+
+      {/* 10. Footer */}
+      <Footer />
     </div>
   )
 }
