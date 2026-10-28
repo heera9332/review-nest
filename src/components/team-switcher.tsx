@@ -17,7 +17,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { ChevronsUpDownIcon, ShieldCheck, Building2, PlusIcon } from "lucide-react"
+import { ChevronsUpDownIcon, Store, PlusIcon } from "lucide-react"
 
 export interface WorkspaceItem {
   name: string
@@ -29,8 +29,8 @@ export function TeamSwitcher({
   teams = [
     {
       name: "ReviewNest",
-      logo: <ShieldCheck className="size-4" />,
-      plan: "Platform Admin",
+      logo: <Store className="size-4" />,
+      plan: "Vendor Workspace",
     },
   ],
 }: {
@@ -94,13 +94,13 @@ export function TeamSwitcher({
             <DropdownMenuGroup>
               <DropdownMenuItem
                 render={
-                  <Link href="/admin/collections/businesses/create" className="gap-2 p-2 text-xs" />
+                  <Link href="/dashboard#create" className="gap-2 p-2 text-xs" />
                 }
               >
                 <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
                   <PlusIcon className="size-3.5 text-indigo-600" />
                 </div>
-                <div className="font-medium text-foreground">Add business</div>
+                <div className="font-medium text-foreground">Add business profile</div>
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

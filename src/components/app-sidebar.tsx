@@ -5,9 +5,10 @@ import {
   LayoutDashboard,
   Building2,
   Globe,
-  Settings2,
-  ShieldCheck,
-  BarChart3,
+  Settings,
+  Store,
+  QrCode,
+  Share2,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -57,31 +58,23 @@ export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
           url: "/dashboard#businesses",
         },
         {
-          title: "Create Business",
-          url: "/admin/collections/businesses/create",
-        },
-        {
-          title: "Manage in CMS",
-          url: "/admin/collections/businesses",
+          title: "QR Codes",
+          url: "/dashboard#qr-codes",
         },
       ],
     },
     {
-      title: "Platform Admin",
-      url: "/admin",
-      icon: <Settings2 className="size-4" />,
+      title: "Settings",
+      url: "/dashboard#settings",
+      icon: <Settings className="size-4" />,
       items: [
         {
-          title: "Payload Collections",
-          url: "/admin",
+          title: "Workspace Profile",
+          url: "/dashboard#settings",
         },
         {
-          title: "Users & Roles",
-          url: "/admin/collections/users",
-        },
-        {
-          title: "Media Library",
-          url: "/admin/collections/media",
+          title: "Review Sharing",
+          url: "/dashboard#pages",
         },
       ],
     },
@@ -94,8 +87,8 @@ export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
           teams={[
             {
               name: "ReviewNest",
-              logo: <ShieldCheck className="size-4" />,
-              plan: "Admin Panel",
+              logo: <Store className="size-4" />,
+              plan: "Vendor Workspace",
             },
           ]}
         />
@@ -109,7 +102,6 @@ export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
         <NavBusinesses businesses={businesses} />
       </SidebarContent>
 
-      {/* User profile was removed from sidebar bottom as requested and moved to the header right side */}
       <SidebarRail />
     </Sidebar>
   )

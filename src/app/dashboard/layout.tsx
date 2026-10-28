@@ -23,7 +23,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -31,8 +31,8 @@ const inter = Inter({
 })
 
 export const metadata = {
-  title: 'Admin Dashboard — ReviewNest',
-  description: 'Manage review destinations, client businesses, and feedback links.',
+  title: 'Vendor Dashboard — ReviewNest',
+  description: 'Manage review destinations, business profiles, and customer feedback links.',
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const payload = await getPayload({ config: payloadConfig })
   const { user } = await payload.auth({ headers })
 
-  // Query actual businesses from database
+  // Query vendor's businesses from database
   let businesses: { id: string; name: string; slug: string; status?: string }[] = []
   try {
     const businessesRes = await payload.find({
@@ -81,7 +81,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                       </BreadcrumbItem>
                       <BreadcrumbSeparator className="hidden sm:block" />
                       <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href="/dashboard">Admin Panel</BreadcrumbLink>
+                        <BreadcrumbLink href="/dashboard">Vendor Portal</BreadcrumbLink>
                       </BreadcrumbItem>
                       <BreadcrumbSeparator className="hidden md:block" />
                       <BreadcrumbItem>
@@ -91,28 +91,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
                   </Breadcrumb>
                 </div>
 
-                {/* Right Top Header Actions: Navigation Links + User Profile */}
+                {/* Right Top Header Actions: View Landing + Vendor Profile (Payload Admin link removed) */}
                 <div className="flex items-center gap-3">
                   <Link
                     href="/"
                     target="_blank"
-                    className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition"
                   >
-                    <span>View Landing</span>
+                    <span>View Public Site</span>
                     <ExternalLink className="h-3 w-3 text-muted-foreground" />
                   </Link>
 
-                  <Link
-                    href="/admin"
-                    className="hidden sm:inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700 transition"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>Payload Admin</span>
-                  </Link>
+                  <Separator orientation="vertical" className="h-4" />
 
-                  <Separator orientation="vertical" className="hidden sm:block h-4" />
-
-                  {/* User Profile dropdown placed on the header right side */}
+                  {/* Vendor Profile menu on the header right side */}
                   <UserNav
                     user={
                       user

@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   Edit2,
   Globe,
-  ShieldCheck,
+  X,
 } from 'lucide-react'
 
 export interface BusinessItem {
@@ -43,6 +43,15 @@ export function DashboardClientView({
   )
   const [embedCopied, setEmbedCopied] = useState(false)
 
+  // Modal state
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingBusiness, setEditingBusiness] = useState<BusinessItem | null>(null)
+  const [formName, setFormName] = useState('')
+  const [formCategory, setFormCategory] = useState('')
+  const [formSlug, setFormSlug] = useState('')
+  const [formGoogleUrl, setFormGoogleUrl] = useState('')
+  const [formStatus, setFormStatus] = useState('active')
+
   const handleCopyLink = (id: string, slug: string) => {
     navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
     setCopiedId(id)
@@ -55,6 +64,75 @@ export function DashboardClientView({
     navigator.clipboard?.writeText?.(snippet)
     setEmbedCopied(true)
     setTimeout(() => setEmbedCopied(false), 2000)
+  }
+
+  const openCreateModal = () => {
+    setEditingBusiness(null)
+    setFormName('')
+    setFormCategory('General Business')
+    setFormSlug('')
+    setFormGoogleUrl('')
+    setFormStatus('active')
+    setIsModalOpen(true)
+  }
+
+  const openEditModal = (b: BusinessItem) => {
+    setEditingBusiness(b)
+    setFormName(b.name)
+    setFormCategory(b.category || 'General Business')
+    setFormSlug(b.slug)
+    setFormGoogleUrl(b.googleReviewUrl || '')
+    setFormStatus(b.status || 'active')
+    setIsModalOpen(true)
+  }
+
+  const handleSaveBusiness = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!formName.trim()) return
+
+    const slug = formSlug.trim() || formName.toLowerCase().replace(/[^a-z0-9]/g, '-')
+
+    if (editingBusiness) {
+      const updatedList = businesses.map((b) =>
+        b.id === editingBusiness.id
+          ? {
+              ...b,
+              name: formName.trim(),
+              category: formCategory.trim(),
+              slug,
+              googleReviewUrl: formGoogleUrl.trim() || undefined,
+              status: formStatus,
+            }
+          : b
+      )
+      setBusinesses(updatedList)
+      if (selectedEmbedBusiness?.id === editingBusiness.id) {
+        setSelectedEmbedBusiness({
+          ...selectedEmbedBusiness,
+          name: formName.trim(),
+          category: formCategory.trim(),
+          slug,
+          googleReviewUrl: formGoogleUrl.trim() || undefined,
+          status: formStatus,
+        })
+      }
+    } else {
+      const newBusiness: BusinessItem = {
+        id: `biz-${Date.now()}`,
+        name: formName.trim(),
+        category: formCategory.trim(),
+        slug,
+        status: formStatus,
+        googleReviewUrl: formGoogleUrl.trim() || undefined,
+        updatedAt: new Date().toISOString(),
+      }
+      setBusinesses([newBusiness, ...businesses])
+      if (!selectedEmbedBusiness) {
+        setSelectedEmbedBusiness(newBusiness)
+      }
+    }
+
+    setIsModalOpen(false)
   }
 
   const filteredBusinesses = businesses.filter((b) => {
@@ -80,37 +158,38 @@ export function DashboardClientView({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Business &amp; Review Management
+            My Businesses &amp; Reviews
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage your registered businesses, public review links, and Google Review destinations.
+            Manage your customer review pages, direct Google review destinations, and sharing links.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/admin/collections/businesses/create"
+          <button
+            type="button"
+            onClick={openCreateModal}
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
           >
             <Plus className="h-4 w-4" />
             Add Business
-          </Link>
+          </button>
         </div>
       </div>
 
-      {/* Overview Stat Cards (Derived from real businesses) */}
+      {/* Overview Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Stat 1 */}
         <div className="rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Total Businesses</span>
+            <span className="text-xs font-medium uppercase tracking-wider">My Businesses</span>
             <Building2 className="h-4 w-4 text-indigo-600" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-bold tracking-tight text-foreground">{businesses.length}</span>
             <span className="text-xs font-medium text-emerald-600">{activeCount} Active</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Registered in your platform</p>
+          <p className="mt-1 text-xs text-muted-foreground">Managed under your vendor account</p>
         </div>
 
         {/* Stat 2 */}
@@ -149,7 +228,7 @@ export function DashboardClientView({
           {/* Table Toolbar */}
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b bg-muted/30">
             <div>
-              <h2 className="text-base font-semibold text-foreground">Registered Businesses</h2>
+              <h2 className="text-base font-semibold text-foreground">Business Profiles</h2>
               <p className="text-xs text-muted-foreground">
                 Showing {filteredBusinesses.length} of {businesses.length} profiles
               </p>
@@ -198,13 +277,14 @@ export function DashboardClientView({
               <p className="mt-1 text-xs text-muted-foreground max-w-sm">
                 Get started by creating your first business profile to generate your branded review page and QR code.
               </p>
-              <Link
-                href="/admin/collections/businesses/create"
+              <button
+                type="button"
+                onClick={openCreateModal}
                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition"
               >
                 <Plus className="h-4 w-4" />
                 Create Business
-              </Link>
+              </button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -325,14 +405,15 @@ export function DashboardClientView({
                             <span>Embed</span>
                           </button>
 
-                          <Link
-                            href={`/admin/collections/businesses/${b.id}`}
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(b)}
                             className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
-                            title="Edit in Payload CMS"
+                            title="Edit business details"
                           >
                             <Edit2 className="h-3 w-3 text-muted-foreground" />
                             <span>Edit</span>
-                          </Link>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -438,6 +519,120 @@ export function DashboardClientView({
           )}
         </div>
       </div>
+
+      {/* Add / Edit Business Modal Dialog */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-base font-semibold text-foreground">
+                {editingBusiness ? 'Edit Business Profile' : 'Add New Business Profile'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="rounded-md p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBusiness} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-foreground">
+                  Business Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Pine &amp; Oak Dental"
+                  value={formName}
+                  onChange={(e) => {
+                    setFormName(e.target.value)
+                    if (!editingBusiness && !formSlug) {
+                      setFormSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '-'))
+                    }
+                  }}
+                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground">
+                  Category / Industry
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Healthcare, Dental, Hospitality"
+                  value={formCategory}
+                  onChange={(e) => setFormCategory(e.target.value)}
+                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground">
+                  Review Page URL Slug *
+                </label>
+                <div className="mt-1.5 flex items-center rounded-md border bg-muted/40 px-2.5">
+                  <span className="text-xs text-muted-foreground">reviewnest.com/</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="my-business"
+                    value={formSlug}
+                    onChange={(e) => setFormSlug(e.target.value)}
+                    className="w-full bg-transparent py-2 pl-1 text-xs text-foreground focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground">
+                  Google Review Destination URL
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://g.page/r/..."
+                  value={formGoogleUrl}
+                  onChange={(e) => setFormGoogleUrl(e.target.value)}
+                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground">
+                  Status
+                </label>
+                <select
+                  value={formStatus}
+                  onChange={(e) => setFormStatus(e.target.value)}
+                  className="mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-2 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-lg border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs"
+                >
+                  {editingBusiness ? 'Save Changes' : 'Create Business'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

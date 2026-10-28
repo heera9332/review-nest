@@ -56,12 +56,12 @@ export function NavBusinesses({
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between px-2">
         <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          Businesses ({businesses.length})
+          My Businesses ({businesses.length})
         </SidebarGroupLabel>
         <SidebarGroupAction
           title="Add Business"
           render={
-            <Link href="/admin/collections/businesses/create">
+            <Link href="/dashboard#create">
               <Plus className="h-3.5 w-3.5" />
               <span className="sr-only">Add Business</span>
             </Link>
@@ -73,7 +73,7 @@ export function NavBusinesses({
         {businesses.length === 0 ? (
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link href="/admin/collections/businesses/create" />}
+              render={<Link href="/dashboard#create" />}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
               <Plus className="h-3.5 w-3.5 text-indigo-600" />
@@ -149,11 +149,11 @@ export function NavBusinesses({
 
                   <DropdownMenuItem
                     render={
-                      <Link href={`/admin/collections/businesses/${business.id}`} />
+                      <Link href={`/dashboard?edit=${business.id}`} />
                     }
                   >
                     <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span>Edit in CMS</span>
+                    <span>Edit Details</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -163,7 +163,7 @@ export function NavBusinesses({
 
         <SidebarMenuItem>
           <SidebarMenuButton
-            render={<Link href="/admin/collections/businesses/create" />}
+            render={<Link href="/dashboard#create" />}
             className="text-xs text-muted-foreground hover:text-foreground border border-dashed border-border/70 mt-1"
           >
             <Plus className="h-3.5 w-3.5 text-indigo-600" />

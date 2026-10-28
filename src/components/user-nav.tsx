@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ShieldCheck, ExternalLink, LogOut, Building2, LayoutDashboard } from 'lucide-react'
+import { ExternalLink, LogOut, Building2, LayoutDashboard, Settings } from 'lucide-react'
 
 export interface UserNavProps {
   user?: {
@@ -23,19 +23,28 @@ export interface UserNavProps {
 }
 
 export function UserNav({ user }: UserNavProps) {
-  const displayName = user?.name || user?.email?.split('@')[0] || 'Admin'
-  const email = user?.email || 'admin@reviewnest.com'
+  const displayName = user?.name || user?.email?.split('@')[0] || 'Vendor'
+  const email = user?.email || 'vendor@reviewnest.com'
   const initials = displayName
     .split(' ')
     .map((n) => n[0])
     .join('')
     .toUpperCase()
-    .slice(0, 2) || 'AD'
+    .slice(0, 2) || 'VD'
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/users/logout', { method: 'POST' })
+    } catch {
+      // continue to redirect
+    }
+    window.location.href = '/'
+  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 cursor-pointer"
         aria-label="User account menu"
       >
         <Avatar className="h-8 w-8">
@@ -50,7 +59,12 @@ export function UserNav({ user }: UserNavProps) {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
-              <p className="text-xs font-semibold leading-none text-foreground">{displayName}</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold leading-none text-foreground">{displayName}</p>
+                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
+                  Vendor
+                </span>
+              </div>
               <p className="text-[11px] leading-none text-muted-foreground truncate">{email}</p>
             </div>
           </DropdownMenuLabel>
@@ -64,14 +78,14 @@ export function UserNav({ user }: UserNavProps) {
             <span>Dashboard</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem render={<Link href="/admin/collections/businesses" />}>
+          <DropdownMenuItem render={<Link href="/dashboard#businesses" />}>
             <Building2 className="mr-2 h-4 w-4 text-muted-foreground" />
-            <span>Businesses in CMS</span>
+            <span>My Businesses</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem render={<Link href="/admin" />}>
-            <ShieldCheck className="mr-2 h-4 w-4 text-muted-foreground" />
-            <span>Payload Admin</span>
+          <DropdownMenuItem render={<Link href="/dashboard#settings" />}>
+            <Settings className="mr-2 h-4 w-4 text-muted-foreground" />
+            <span>Account Settings</span>
           </DropdownMenuItem>
 
           <DropdownMenuItem render={<Link href="/" target="_blank" />}>
@@ -82,7 +96,10 @@ export function UserNav({ user }: UserNavProps) {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem render={<Link href="/admin/logout" className="text-destructive focus:text-destructive" />}>
+        <DropdownMenuItem
+          onClick={handleLogout}
+          className="text-destructive focus:text-destructive cursor-pointer"
+        >
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sign Out</span>
         </DropdownMenuItem>
