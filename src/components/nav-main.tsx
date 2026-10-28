@@ -2,6 +2,7 @@
 
 import React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
   Collapsible,
   CollapsibleContent,
@@ -37,12 +38,19 @@ export function NavMain({
   items: NavMainItem[]
   label?: string
 }) {
+  const pathname = usePathname()
+
   return (
     <SidebarGroup>
       {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarMenu>
         {items.map((item) => {
           const hasChildren = Boolean(item.items && item.items.length > 0)
+          const isCurrent =
+            item.url === "/dashboard"
+              ? pathname === "/dashboard"
+              : pathname.startsWith(item.url)
+          const active = item.isActive ?? isCurrent
 
           if (!hasChildren) {
             return (
@@ -50,7 +58,7 @@ export function NavMain({
                 <SidebarMenuButton
                   render={<Link href={item.url} />}
                   tooltip={item.title}
-                  isActive={item.isActive}
+                  isActive={active}
                 >
                   {item.icon}
                   <span>{item.title}</span>
@@ -62,7 +70,7 @@ export function NavMain({
           return (
             <Collapsible
               key={item.title}
-              defaultOpen={item.isActive}
+              defaultOpen={active}
               className="group/collapsible"
               render={<SidebarMenuItem />}
             >

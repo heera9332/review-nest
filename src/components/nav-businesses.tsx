@@ -56,12 +56,14 @@ export function NavBusinesses({
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between px-2">
         <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          Businesses ({businesses.length})
+          <Link href="/dashboard/businesses" className="hover:text-foreground transition">
+            Businesses ({businesses.length})
+          </Link>
         </SidebarGroupLabel>
         <SidebarGroupAction
           title="Add Business"
           render={
-            <Link href="/dashboard#create">
+            <Link href="/dashboard/businesses?action=create">
               <Plus className="h-3.5 w-3.5" />
               <span className="sr-only">Add Business</span>
             </Link>
@@ -73,7 +75,7 @@ export function NavBusinesses({
         {businesses.length === 0 ? (
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link href="/dashboard#create" />}
+              render={<Link href="/dashboard/businesses?action=create" />}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
               <Plus className="h-3.5 w-3.5 text-indigo-600" />
@@ -84,7 +86,7 @@ export function NavBusinesses({
           businesses.map((business) => (
             <SidebarMenuItem key={business.id}>
               <SidebarMenuButton
-                render={<Link href={`/dashboard?business=${business.slug}`} />}
+                render={<Link href={`/dashboard/businesses?business=${business.slug}`} />}
                 tooltip={business.name}
               >
                 <Building2 className="h-4 w-4 text-indigo-600" />
@@ -149,7 +151,7 @@ export function NavBusinesses({
 
                   <DropdownMenuItem
                     render={
-                      <Link href={`/dashboard?edit=${business.id}`} />
+                      <Link href={`/dashboard/businesses?edit=${business.id}`} />
                     }
                   >
                     <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />

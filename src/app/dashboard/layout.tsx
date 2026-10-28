@@ -8,14 +8,7 @@ import '@/app/(frontend)/styles.css'
 
 import { AppSidebar } from '@/components/app-sidebar'
 import { UserNav } from '@/components/user-nav'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
+import { DashboardBreadcrumb } from '@/components/dashboard-breadcrumb'
 import { Separator } from '@/components/ui/separator'
 import {
   SidebarInset,
@@ -74,21 +67,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 <div className="flex items-center gap-2">
                   <SidebarTrigger className="-ml-1" />
                   <Separator orientation="vertical" className="mr-2 h-4" />
-                  <Breadcrumb>
-                    <BreadcrumbList>
-                      <BreadcrumbItem className="hidden sm:block">
-                        <BreadcrumbLink href="/">ReviewNest</BreadcrumbLink>
-                      </BreadcrumbItem>
-                      <BreadcrumbSeparator className="hidden sm:block" />
-                      <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href="/dashboard">Vendor Portal</BreadcrumbLink>
-                      </BreadcrumbItem>
-                      <BreadcrumbSeparator className="hidden md:block" />
-                      <BreadcrumbItem>
-                        <BreadcrumbPage>Dashboard</BreadcrumbPage>
-                      </BreadcrumbItem>
-                    </BreadcrumbList>
-                  </Breadcrumb>
+                  <DashboardBreadcrumb />
                 </div>
 
                 {/* Right Top Header Actions: View Landing + Vendor Profile (Payload Admin link removed) */}

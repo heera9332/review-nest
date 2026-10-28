@@ -1,51 +1,29 @@
-"use client"
+'use client'
 
-import * as React from "react"
-import {
-  LayoutDashboard,
-  Globe,
-  QrCode,
-  Code2,
-  Store,
-} from "lucide-react"
+import * as React from 'react'
+import { LayoutDashboard, Building2, Globe, QrCode, Code2, Store } from 'lucide-react'
 
-import { NavMain } from "@/components/nav-main"
-import { NavBusinesses, SidebarBusinessItem } from "@/components/nav-businesses"
-import { TeamSwitcher } from "@/components/team-switcher"
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarRail,
-} from "@/components/ui/sidebar"
+import { NavMain } from '@/components/nav-main'
+import { NavBusinesses, SidebarBusinessItem } from '@/components/nav-businesses'
+import { TeamSwitcher } from '@/components/team-switcher'
+import { Sidebar, SidebarContent, SidebarHeader, SidebarRail } from '@/components/ui/sidebar'
 
 export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   businesses?: SidebarBusinessItem[]
 }
 
 export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
-  // Clean, focused navigation for vendor users without unnecessary nested accordions or duplicate menus
+  // Navigation for vendor users linking directly to pages
   const navMain = [
     {
-      title: "Dashboard",
-      url: "/dashboard",
+      title: 'Dashboard',
+      url: '/dashboard',
       icon: <LayoutDashboard className="size-4" />,
-      isActive: true,
     },
     {
-      title: "Review Pages",
-      url: "/dashboard#pages",
-      icon: <Globe className="size-4" />,
-    },
-    {
-      title: "QR Codes",
-      url: "/dashboard#qr-codes",
-      icon: <QrCode className="size-4" />,
-    },
-    {
-      title: "Embed Widgets",
-      url: "/dashboard#embeds",
-      icon: <Code2 className="size-4" />,
+      title: 'Businesses',
+      url: '/dashboard/businesses',
+      icon: <Building2 className="size-4" />,
     },
   ]
 
@@ -55,9 +33,9 @@ export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
         <TeamSwitcher
           teams={[
             {
-              name: "ReviewNest",
+              name: 'ReviewNest',
               logo: <Store className="size-4" />,
-              plan: "Vendor Workspace",
+              plan: 'Vendor Workspace',
             },
           ]}
         />

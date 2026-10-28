@@ -1,0 +1,49 @@
+import React from 'react'
+import { getPayload } from 'payload'
+import config from '@/payload.config'
+import { BusinessesPageClient, BusinessItem } from './BusinessesPageClient'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata = {
+  title: 'Businesses — ReviewNest',
+  description: 'Manage your business profiles, public review pages, and destinations.',
+}
+
+export default async function BusinessesPage() {
+  const payloadConfig = await config
+  const payload = await getPayload({ config: payloadConfig })
+
+  let businesses: BusinessItem[] = []
+  try {
+    const res = await payload.find({
+      collection: 'businesses',
+      depth: 1,
+      limit: 100,
+      overrideAccess: true,
+      sort: '-createdAt',
+    })
+
+    businesses = res.docs.map((doc) => {
+      let logoUrl: string | undefined
+      if (doc.logo && typeof doc.logo === 'object' && 'url' in doc.logo) {
+        logoUrl = (doc.logo as { url?: string }).url || undefined
+      }
+
+      return {
+        id: String(doc.id),
+        name: doc.name,
+        category: doc.category || undefined,
+        slug: doc.slug,
+        status: doc.status || 'active',
+        googleReviewUrl: doc.googleReviewUrl || undefined,
+        logoUrl,
+        updatedAt: doc.updatedAt,
+      }
+    })
+  } catch (err) {
+    console.error('Failed to fetch businesses in BusinessesPage:', err)
+  }
+
+  return <BusinessesPageClient initialBusinesses={businesses} />
+}
