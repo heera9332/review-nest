@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>VIP DIGITAL HUB BHOPAL</title>
+
+    <link rel="icon" href="logo.png" />
+
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap");
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Roboto", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        background: #f1f3f4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 430px;
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        animation: fadeIn 0.5s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .banner {
+        width: 100%;
+        height: 170px;
+        background-image: url("background.jpg");
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+        position: relative;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.3),
+          rgba(0, 0, 0, 0.65)
+        );
+      }
+
+      .logo {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        position: absolute;
+        bottom: -40px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #fff;
+        object-fit: contain;
+        padding: 3px;
+      }
+      .content {
+        padding: 60px 18px 20px;
+        text-align: center;
+      }
+
+      .business-name {
+        font-size: 20px;
+        font-weight: 500;
+        color: #202124;
+      }
+
+      .rating {
+        margin: 6px 0 10px;
+        color: #fbbc04;
+        font-size: 18px;
+        letter-spacing: 2px;
+      }
+
+      .status {
+        font-size: 13px;
+        color: #1a73e8;
+        margin-bottom: 12px;
+        font-weight: 500;
+      }
+
+      .review-box {
+        background: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 10px;
+        padding: 14px;
+        font-size: 14px;
+        color: #3c4043;
+        min-height: 90px;
+        text-align: left;
+      }
+
+      .btn {
+        width: 100%;
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 10px;
+        border: none;
+        font-size: 16px;
+        font-weight: 500;
+        cursor: pointer;
+        background: linear-gradient(135deg, #1a73e8, #4285f4);
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(26, 115, 232, 0.4);
+        transition: 0.25s;
+      }
+
+      .btn:active {
+        transform: scale(0.96);
+      }
+
+      .footer {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #5f6368;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="banner">
+        <div class="overlay"></div>
+        <img src="logo.png" class="logo" />
+      </div>
+
+      <div class="content">
+        <div class="business-name">VIP DIGITAL HUB BHOPAL</div>
+        <div class="rating">★★★★★</div>
+
+        <div class="status">👉 Tap button to copy review & open Google</div>
+
+        <div id="reviewText" class="review-box">Loading review...</div>
+
+        <button class="btn" onclick="goToGoogle()">
+          🚀 Copy & Open Google Review
+        </button>
+
+        <div class="footer">Your feedback helps our business grow ❤️</div>
+      </div>
+    </div>
+
+    <script>
+      let review = "";
+
+      const reviews = [
+        /* VIP DIGITAL HUB — POSITIVE ENGLISH REVIEW TEMPLATES (1–25) */
+
+        "VIP Digital Hub offers a range of digital services, including website development, digital marketing and branding. It can be a convenient option for businesses looking for digital solutions under one roof.",
+
+        "Businesses looking to build their online presence can explore VIP Digital Hub's website development and digital marketing services. Having multiple services available makes it easier to discuss different business needs.",
+
+        "Website development is an important part of business growth. VIP Digital Hub provides website-related services that businesses can explore according to their requirements.",
+
+        "VIP Digital Hub offers services related to social media marketing, branding and online promotion. These options can be useful for businesses planning to strengthen their digital presence.",
+
+        "Finding a suitable digital service provider depends on your goals and requirements. VIP Digital Hub is worth exploring for website development, creative design and digital marketing solutions.",
+
+        "VIP Digital Hub brings several digital service options together, including web development, social media management and business promotion. This can be convenient for businesses looking for multiple solutions.",
+
+        "Businesses planning to improve their online presence can explore VIP Digital Hub's range of digital services and discuss suitable options for their projects.",
+
+        "From website development to online marketing, VIP Digital Hub covers several areas of digital business support. It is useful to compare the available services with your business goals.",
+
+        "VIP Digital Hub offers digital solutions for businesses that want to establish or improve their online presence. Website and marketing requirements can be discussed with the team.",
+
+        "If you are searching for a company that offers multiple digital services, VIP Digital Hub is worth considering for web development, branding and online promotion.",
+
+        "VIP Digital Hub focuses on digital services that can help businesses present themselves online. Its range of services includes website development and digital marketing.",
+
+        "Small businesses looking for digital solutions can explore VIP Digital Hub's services for websites, social media content and business promotion.",
+
+        "Having website development and digital marketing services available together can make project planning more convenient. VIP Digital Hub offers options across these digital service categories.",
+
+        "VIP Digital Hub is an option for businesses exploring digital transformation, online branding and web-based solutions according to their specific requirements.",
+
+        "Businesses can explore VIP Digital Hub for website development, social media marketing and other online promotion requirements in one place.",
+
+        "VIP Digital Hub offers a variety of digital services for different business needs. It is worth discussing your goals with the team before choosing a suitable service.",
+
+        "An online presence is important for many businesses today. VIP Digital Hub offers website development and digital marketing services that businesses can explore.",
+
+        "VIP Digital Hub covers multiple digital service categories, making it possible to discuss website, branding and social media requirements with one service provider.",
+
+        "Companies planning to improve their digital presentation can explore VIP Digital Hub's website development, creative design and marketing services.",
+
+        "VIP Digital Hub provides options for businesses interested in developing their websites and improving their digital communication through online marketing.",
+
+        "For businesses looking for website and promotional services, VIP Digital Hub offers multiple service categories to explore according to their requirements.",
+
+        "VIP Digital Hub's service range includes web development, branding and social media promotion. These services can be relevant for businesses building their digital identity.",
+
+        "Choosing a digital service provider requires understanding the available services and project requirements. VIP Digital Hub offers several options for businesses to consider.",
+
+        "VIP Digital Hub is worth exploring if your business needs website development, creative content and online promotion support from a digital services company.",
+
+        "Businesses looking for a combination of technical and marketing services can explore VIP Digital Hub's offerings and discuss the right approach for their goals.",
+
+        /* HINDI / HINGLISH REVIEW TEMPLATES (26–50) */
+
+        "VIP Digital Hub website development, digital marketing aur branding jaisi multiple services offer karta hai. Business ke digital requirements ke liye available options explore kar sakte hain.",
+
+        "Agar aap apne business ki online presence improve karna chahte hain, toh VIP Digital Hub ki website aur digital marketing services ke baare mein enquiry kar sakte hain.",
+
+        "VIP Digital Hub ke service options mein website development, social media marketing aur business promotion shamil hain. Different requirements ke liye services discuss ki ja sakti hain.",
+
+        "Business ko online present karne ke liye website aur digital marketing dono important ho sakte hain. VIP Digital Hub in services ke liye options provide karta hai.",
+
+        "VIP Digital Hub ek digital services company hai jahan website development, branding aur online promotion ke options explore kiye ja sakte hain.",
+
+        "Small business owners apni requirements ke according VIP Digital Hub ki web development aur digital marketing services ke baare mein information le sakte hain.",
+
+        "Website se lekar social media promotion tak, VIP Digital Hub ki services business ki different digital needs ko cover karti hain.",
+
+        "VIP Digital Hub ke through businesses website development, graphic design aur social media marketing jaisi services explore kar sakte hain.",
+
+        "Agar aapko apne business ke liye digital solutions chahiye, toh VIP Digital Hub se available services aur project requirements discuss kar sakte hain.",
+
+        "VIP Digital Hub website development aur online branding ke liye multiple service options offer karta hai. Apne business goals ke according suitable service select kar sakte hain.",
+
+        "Business promotion ke liye social media content aur digital marketing useful ho sakte hain. VIP Digital Hub in areas mein services provide karta hai.",
+
+        "VIP Digital Hub ki service range mein technical aur marketing dono tarah ke digital solutions shamil hain. Business owners apni needs ke according enquiry kar sakte hain.",
+
+        "Apne business ko online establish karne ke liye website development aur branding ke options explore karna useful hai. VIP Digital Hub se details discuss ki ja sakti hain.",
+
+        "VIP Digital Hub digital services ke liye ek convenient option ho sakta hai, especially un businesses ke liye jinhe website aur marketing support chahiye.",
+
+        "Website development, graphic designing aur social media management ke liye VIP Digital Hub ki available services check kar sakte hain.",
+
+        "VIP Digital Hub businesses ko unki digital requirements ke according different services explore karne ka option deta hai.",
+
+        "Online presence improve karne ke liye website aur social media dono par focus kiya ja sakta hai. VIP Digital Hub in services ke options offer karta hai.",
+
+        "Digital branding aur business promotion ke liye VIP Digital Hub ki services ke baare mein enquiry karna useful ho sakta hai.",
+
+        "VIP Digital Hub website development ke saath digital marketing services bhi offer karta hai, jisse businesses multiple requirements discuss kar sakte hain.",
+
+        "Business ke liye professional online presence plan kar rahe hain, toh VIP Digital Hub ke website aur branding services ke options explore karein.",
+
+        "VIP Digital Hub ki services mein website, social media aur online promotion se related solutions shamil hain. Apne goals ke according details le sakte hain.",
+
+        "Apne business ke liye digital service provider select karte waqt VIP Digital Hub ke service options aur project approach ko explore kar sakte hain.",
+
+        "VIP Digital Hub technical services aur digital promotion dono par kaam karta hai. Businesses apni requirements ke according suitable solutions discuss kar sakte hain.",
+
+        "Website aur digital marketing services ek hi company se explore karna convenient ho sakta hai. VIP Digital Hub multiple digital service options offer karta hai.",
+
+        "VIP Digital Hub ko website development, social media marketing aur branding services ke liye consider kar sakte hain. Service select karne se pehle apni requirements discuss karein.",
+
+        /* WEBSITE DEVELOPMENT & SOFTWARE SERVICES (51–65) */
+
+        "Website development requires a clear understanding of business goals, design and functionality. VIP Digital Hub offers website development services that businesses can explore for their projects.",
+
+        "VIP Digital Hub provides web development options for businesses planning to create or improve their online presence. Discussing your requirements can help define the right project scope.",
+
+        "Businesses interested in custom digital solutions can explore VIP Digital Hub's software and web development services according to their technical requirements.",
+
+        "A well-planned business website can make information easier for customers to find. VIP Digital Hub offers website development services for businesses exploring an online presence.",
+
+        "VIP Digital Hub provides digital development services that businesses can consider when planning a new website or discussing web-based project requirements.",
+
+        "From website planning to functionality requirements, businesses should define their goals before starting development. VIP Digital Hub offers web development services to explore.",
+
+        "Businesses can discuss their website layout, required features and online goals with VIP Digital Hub when evaluating web development options.",
+
+        "VIP Digital Hub offers website development and software-related services for businesses looking to explore technical solutions for their operations.",
+
+        "An effective website should suit its audience and business objectives. VIP Digital Hub provides website development services that can be evaluated against those needs.",
+
+        "VIP Digital Hub offers options for businesses that need a website as part of their broader digital strategy. Project scope and requirements can be discussed beforehand.",
+
+        "Businesses planning an online platform can explore VIP Digital Hub's web development services and discuss functionality, design and technical requirements.",
+
+        "Website development and digital marketing can support different parts of an online business strategy. VIP Digital Hub offers services across both areas.",
+
+        "VIP Digital Hub provides web development services that businesses can explore for their online projects, depending on the features and functionality they require.",
+
+        "Before selecting a web development company, it helps to discuss the project timeline, scope and expected features. VIP Digital Hub is an option to consider.",
+
+        "Businesses seeking website or software development services can explore VIP Digital Hub's offerings and evaluate whether they fit the needs of their project.",
+
+        /* DIGITAL MARKETING & SOCIAL MEDIA (66–80) */
+
+        "VIP Digital Hub offers digital marketing services for businesses exploring ways to strengthen their online presence through social media and other digital channels.",
+
+        "Social media marketing can help businesses communicate their products and services online. VIP Digital Hub offers social media-related services to explore.",
+
+        "Businesses planning social media campaigns can discuss their target audience, content requirements and promotion goals with VIP Digital Hub.",
+
+        "VIP Digital Hub provides options for social media management, digital content and business promotion based on the needs of different businesses.",
+
+        "Online marketing requires a clear understanding of the audience and campaign objectives. Businesses can explore VIP Digital Hub's marketing services for suitable options.",
+
+        "VIP Digital Hub offers social media and digital promotion services that businesses can consider when planning their online communication strategy.",
+
+        "Businesses looking for help with social media content can explore VIP Digital Hub's creative and marketing service options.",
+
+        "Digital marketing includes several areas, from social media campaigns to online advertising. VIP Digital Hub offers services across multiple digital marketing categories.",
+
+        "VIP Digital Hub provides options for businesses that want to explore online promotion and digital brand communication according to their goals.",
+
+        "Social media planning can help businesses organise their online communication. VIP Digital Hub offers services that businesses can explore for content and promotion needs.",
+
+        "Businesses considering online advertising can discuss campaign goals, target audiences and budget requirements with VIP Digital Hub before choosing a suitable plan.",
+
+        "VIP Digital Hub offers digital marketing and business promotion services that can be explored by businesses planning to reach audiences online.",
+
+        "Businesses can review VIP Digital Hub's social media management and promotional services when planning content for their digital channels.",
+
+        "Online brand communication benefits from clear goals and consistent content. VIP Digital Hub offers digital marketing services businesses can consider.",
+
+        "VIP Digital Hub provides several digital marketing options, allowing businesses to explore services that align with their online promotion requirements.",
+
+        /* BRANDING, GRAPHIC DESIGN & BUSINESS PROMOTION (81–100) */
+
+        "VIP Digital Hub offers graphic design and branding-related services for businesses planning their visual identity and promotional content.",
+
+        "Visual branding is an important part of how a business presents itself. VIP Digital Hub provides creative service options that businesses can explore.",
+
+        "Businesses looking for promotional designs can discuss their brand style, audience and content requirements with VIP Digital Hub.",
+
+        "VIP Digital Hub offers branding and graphic design services that can be considered for social media content and business promotion.",
+
+        "Creative content can help businesses communicate their services more clearly. VIP Digital Hub offers design and digital promotion options to explore.",
+
+        "Businesses planning a consistent brand identity can explore VIP Digital Hub's branding and graphic design services according to their requirements.",
+
+        "VIP Digital Hub provides options for promotional creatives, digital branding and social media content for businesses with different marketing needs.",
+
+        "Graphic design and digital marketing can work together as part of a business promotion strategy. VIP Digital Hub offers services in these areas.",
+
+        "Businesses can discuss their logo, brand presentation and promotional design needs with VIP Digital Hub when exploring creative services.",
+
+        "VIP Digital Hub offers creative and technical digital services, giving businesses several options to consider when planning their online presence.",
+
+        "Brand promotion involves understanding the audience and communicating a clear message. Businesses can explore VIP Digital Hub's creative and marketing services.",
+
+        "VIP Digital Hub provides digital design and branding-related options for businesses looking to organise their online visual presentation.",
+
+        "Businesses that need social media creatives and promotional content can explore the graphic design services available through VIP Digital Hub.",
+
+        "VIP Digital Hub offers services related to digital branding, creative content and business promotion that can be considered for different project needs.",
+
+        "Businesses can discuss their campaign requirements and promotional content ideas with VIP Digital Hub when planning digital marketing activities.",
+
+        "VIP Digital Hub brings website development, branding and digital promotion into one service offering, which can be convenient for businesses exploring multiple solutions.",
+
+        "Companies planning to build a digital identity can explore VIP Digital Hub's services across web development, creative design and online marketing.",
+
+        "VIP Digital Hub offers a broad range of digital services for businesses. Reviewing the available options can help identify which services match your goals.",
+
+        "If your business needs website development, branding, social media or promotional support, VIP Digital Hub is a company worth exploring for its range of services.",
+
+        "VIP Digital Hub offers multiple digital service categories for businesses planning their online presence. Contact the company to discuss your requirements and available solutions.",
+      ];
+
+      window.onload = function () {
+        let usedReviews = JSON.parse(localStorage.getItem("usedReviews")) || [];
+
+        // सभी reviews दिख चुके हैं तो reset कर दो
+        if (usedReviews.length >= reviews.length) {
+          usedReviews = [];
+          localStorage.setItem("usedReviews", JSON.stringify([]));
+        }
+
+        // जो reviews अभी तक use नहीं हुए
+        let availableReviews = reviews.filter((_, index) => {
+          return !usedReviews.includes(index);
+        });
+
+        // available reviews में से random चुनो
+        const randomIndexInAvailable = Math.floor(
+          Math.random() * availableReviews.length,
+        );
+
+        review = availableReviews[randomIndexInAvailable];
+
+        // original index निकालो
+        const originalIndex = reviews.indexOf(review);
+
+        usedReviews.push(originalIndex);
+
+        localStorage.setItem("usedReviews", JSON.stringify(usedReviews));
+
+        document.getElementById("reviewText").innerText = review;
+      };
+
+      // ✅ GLOBAL FUNCTION (IMPORTANT)
+      function goToGoogle() {
+        navigator.clipboard.writeText(review).then(() => {
+          alert("Review copied! Paste it on Google ✅");
+        });
+
+        localStorage.setItem("reviewDone", "yes");
+
+        window.open(
+          "https://g.page/r/CVLwfId3SaCDEAE/review?placeid=ChIJjdiPP2dZ7TkRKvADgP9mo34&source=g.page.m.ia._&laa=nmx-review-solicitation-ia2",
+          "_blank",
+        );
+      }
+    </script>
+  </body>
+</html>
