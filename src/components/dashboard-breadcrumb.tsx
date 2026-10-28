@@ -15,6 +15,8 @@ import {
 export function DashboardBreadcrumb() {
   const pathname = usePathname()
   const isBusinesses = pathname.startsWith('/dashboard/businesses')
+  const isNewBusiness = pathname === '/dashboard/businesses/new'
+  const isEditBusiness = pathname.startsWith('/dashboard/businesses/') && pathname.endsWith('/edit')
   const isAccount = pathname.startsWith('/dashboard/account')
 
   return (
@@ -28,15 +30,40 @@ export function DashboardBreadcrumb() {
           <BreadcrumbLink href="/dashboard">Vendor Portal</BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator className="hidden md:block" />
-        <BreadcrumbItem>
-          {isBusinesses ? (
+
+        {isNewBusiness ? (
+          <>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>New Business</BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : isEditBusiness ? (
+          <>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Edit Business</BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : isBusinesses ? (
+          <BreadcrumbItem>
             <BreadcrumbPage>Businesses</BreadcrumbPage>
-          ) : isAccount ? (
+          </BreadcrumbItem>
+        ) : isAccount ? (
+          <BreadcrumbItem>
             <BreadcrumbPage>My Account</BreadcrumbPage>
-          ) : (
+          </BreadcrumbItem>
+        ) : (
+          <BreadcrumbItem>
             <BreadcrumbPage>Dashboard</BreadcrumbPage>
-          )}
-        </BreadcrumbItem>
+          </BreadcrumbItem>
+        )}
       </BreadcrumbList>
     </Breadcrumb>
   )

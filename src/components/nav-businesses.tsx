@@ -63,7 +63,7 @@ export function NavBusinesses({
         <SidebarGroupAction
           title="Add Business"
           render={
-            <Link href="/dashboard/businesses?action=create">
+            <Link href="/dashboard/businesses/new">
               <Plus className="h-3.5 w-3.5" />
               <span className="sr-only">Add Business</span>
             </Link>
@@ -75,7 +75,7 @@ export function NavBusinesses({
         {businesses.length === 0 ? (
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link href="/dashboard/businesses?action=create" />}
+              render={<Link href="/dashboard/businesses/new" />}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
               <Plus className="h-3.5 w-3.5 text-indigo-600" />

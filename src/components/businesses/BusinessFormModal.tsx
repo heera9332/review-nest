@@ -73,7 +73,9 @@ export function BusinessFormModal({
   onSaved,
   initialData,
 }: BusinessFormModalProps) {
-  const [activeTab, setActiveTab] = useState<'general' | 'review' | 'contact' | 'prompts'>('general')
+  const [activeTab, setActiveTab] = useState<'general' | 'review' | 'contact' | 'prompts'>(
+    'general',
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -189,10 +191,7 @@ export function BusinessFormModal({
   }
 
   const handleAddPrompt = () => {
-    setSavedReviews([
-      ...savedReviews,
-      { locale: 'en', review: '' },
-    ])
+    setSavedReviews([...savedReviews, { locale: 'en', review: '' }])
   }
 
   const handleRemovePrompt = (idx: number) => {
@@ -397,7 +396,9 @@ export function BusinessFormModal({
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground flex items-center justify-between">
                       <span>Business Name *</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">Required</span>
+                      <span className="text-[10px] text-muted-foreground font-normal">
+                        Required
+                      </span>
                     </label>
                     <Input
                       type="text"
@@ -430,7 +431,9 @@ export function BusinessFormModal({
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground flex items-center justify-between">
                     <span>Review Page Slug *</span>
-                    <span className="text-[10px] text-muted-foreground font-normal">Public URL</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">
+                      Public URL
+                    </span>
                   </label>
                   <div className="flex items-center rounded-md border border-input bg-muted/30 px-3">
                     <span className="text-xs text-muted-foreground font-mono">reviewnest.com/</span>
@@ -462,9 +465,7 @@ export function BusinessFormModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">
-                    Account Status
-                  </label>
+                  <label className="text-xs font-semibold text-foreground">Account Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
@@ -495,7 +496,8 @@ export function BusinessFormModal({
                     className="text-xs font-mono"
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Direct Google Place review link or Place ID. Customers are redirected here when clicking &quot;Continue to Google Reviews&quot;.
+                    Direct Google Place review link or Place ID. Customers are redirected here when
+                    clicking &quot;Continue to Google Reviews&quot;.
                   </p>
                 </div>
 
@@ -566,9 +568,7 @@ export function BusinessFormModal({
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">
-                      Contact Email
-                    </label>
+                    <label className="text-xs font-semibold text-foreground">Contact Email</label>
                     <Input
                       type="email"
                       placeholder="info@business.com"
@@ -592,9 +592,7 @@ export function BusinessFormModal({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">
-                      Website URL
-                    </label>
+                    <label className="text-xs font-semibold text-foreground">Website URL</label>
                     <Input
                       type="url"
                       placeholder="https://business.com"
@@ -612,9 +610,7 @@ export function BusinessFormModal({
                   </h4>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">
-                      Street Address
-                    </label>
+                    <label className="text-xs font-semibold text-foreground">Street Address</label>
                     <Input
                       type="text"
                       placeholder="123 Market Street, Suite 400"
@@ -626,9 +622,7 @@ export function BusinessFormModal({
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-foreground">
-                        City
-                      </label>
+                      <label className="text-xs font-semibold text-foreground">City</label>
                       <Input
                         type="text"
                         placeholder="San Francisco"
@@ -667,9 +661,7 @@ export function BusinessFormModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-foreground">
-                        Country
-                      </label>
+                      <label className="text-xs font-semibold text-foreground">Country</label>
                       <Input
                         type="text"
                         placeholder="United States"
@@ -703,7 +695,7 @@ export function BusinessFormModal({
                     className="text-xs h-7 gap-1"
                   >
                     <Plus className="h-3 w-3" />
-                    <span>Add Prompt</span>
+                    <span>Add Review</span>
                   </Button>
                 </div>
 

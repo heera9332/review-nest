@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import {
   Building2,
   Plus,
@@ -24,11 +24,7 @@ import {
   ArrowRight,
   Filter,
 } from 'lucide-react'
-
-import {
-  BusinessFormModal,
-  BusinessFormData,
-} from '@/components/businesses/BusinessFormModal'
+import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
 
 export type BusinessItem = BusinessFormData
 
@@ -37,6 +33,7 @@ export function BusinessesPageClient({
 }: {
   initialBusinesses: BusinessItem[]
 }) {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const [businesses, setBusinesses] = useState<BusinessItem[]>(initialBusinesses)
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
@@ -45,9 +42,7 @@ export function BusinessesPageClient({
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
 
-  // Modals state
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false)
-  const [editingBusiness, setEditingBusiness] = useState<BusinessItem | null>(null)
+  // Modals state (QR code and Embed modal)
   const [qrModalBusiness, setQrModalBusiness] = useState<BusinessItem | null>(null)
   const [embedModalBusiness, setEmbedModalBusiness] = useState<BusinessItem | null>(null)
   const [embedCopied, setEmbedCopied] = useState(false)
@@ -58,12 +53,11 @@ export function BusinessesPageClient({
     const editId = searchParams.get('edit')
 
     if (action === 'create') {
-      openCreateModal()
+      router.push('/dashboard/businesses/new')
     } else if (editId) {
-      const match = businesses.find((b) => b.id === editId)
-      if (match) openEditModal(match)
+      router.push(`/dashboard/businesses/${editId}/edit`)
     }
-  }, [searchParams, businesses])
+  }, [searchParams, router])
 
   const handleCopyLink = (slug: string, e?: React.MouseEvent) => {
     if (e) {
@@ -81,28 +75,6 @@ export function BusinessesPageClient({
     navigator.clipboard?.writeText?.(snippet)
     setEmbedCopied(true)
     setTimeout(() => setEmbedCopied(false), 2000)
-  }
-
-  const openCreateModal = () => {
-    setEditingBusiness(null)
-    setIsFormModalOpen(true)
-  }
-
-  const openEditModal = (b: BusinessItem) => {
-    setEditingBusiness(b)
-    setIsFormModalOpen(true)
-  }
-
-  const handleBusinessSaved = (savedDoc: BusinessFormData) => {
-    setBusinesses((prev) => {
-      const idx = prev.findIndex((b) => b.id === savedDoc.id)
-      if (idx !== -1) {
-        const next = [...prev]
-        next[idx] = savedDoc as BusinessItem
-        return next
-      }
-      return [savedDoc as BusinessItem, ...prev]
-    })
   }
 
   // Filtered businesses
@@ -174,14 +146,13 @@ export function BusinessesPageClient({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
+          <Link
+            href="/dashboard/businesses/new"
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
           >
             <Plus className="h-4 w-4" />
             Add Business
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -286,14 +257,13 @@ export function BusinessesPageClient({
           <p className="mt-1 text-xs text-muted-foreground max-w-sm">
             Create your first business profile to get a dedicated public review link, QR code, and Google redirect.
           </p>
-          <button
-            type="button"
-            onClick={openCreateModal}
+          <Link
+            href="/dashboard/businesses/new"
             className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition"
           >
             <Plus className="h-4 w-4" />
             Create Your First Business
-          </button>
+          </Link>
         </div>
       ) : filteredBusinesses.length === 0 ? (
         <div className="rounded-xl border bg-card p-8 text-center text-xs text-muted-foreground shadow-xs">
@@ -415,15 +385,14 @@ export function BusinessesPageClient({
                   <span className="hidden sm:inline">Embed</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => openEditModal(b)}
+                <Link
+                  href={`/dashboard/businesses/${b.id}/edit`}
                   className="inline-flex items-center justify-center gap-1 rounded-md border bg-background py-1.5 text-[11px] font-medium text-foreground hover:bg-muted transition"
                   title="Edit business configuration"
                 >
                   <Edit2 className="h-3 w-3 text-muted-foreground" />
                   <span className="hidden sm:inline">Edit</span>
-                </button>
+                </Link>
               </div>
             </div>
           ))}
@@ -539,15 +508,14 @@ export function BusinessesPageClient({
                         <span>QR</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(b)}
+                      <Link
+                        href={`/dashboard/businesses/${b.id}/edit`}
                         className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
                         title="Edit business configuration"
                       >
                         <Edit2 className="h-3 w-3 text-muted-foreground" />
                         <span>Edit</span>
-                      </button>
+                      </Link>
                     </div>
                   </td>
                 </tr>
@@ -557,13 +525,6 @@ export function BusinessesPageClient({
         </div>
       )}
 
-      {/* CREATE / EDIT BUSINESS MODAL (ALL FIELDS) */}
-      <BusinessFormModal
-        isOpen={isFormModalOpen}
-        onClose={() => setIsFormModalOpen(false)}
-        onSaved={handleBusinessSaved}
-        initialData={editingBusiness}
-      />
 
       {/* QR CODE PREVIEW MODAL */}
       {qrModalBusiness && (

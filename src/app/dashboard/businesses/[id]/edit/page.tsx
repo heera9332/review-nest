@@ -1,0 +1,73 @@
+import React from 'react'
+import { notFound, redirect } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers.js'
+import { getPayload } from 'payload'
+import config from '@/payload.config'
+import { BusinessPageForm } from '@/components/businesses/BusinessPageForm'
+import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata = {
+  title: 'Edit Business Profile — ReviewNest',
+  description: 'Update your review page settings and business information.',
+}
+
+export default async function EditBusinessPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const headers = await getHeaders()
+  const payloadConfig = await config
+  const payload = await getPayload({ config: payloadConfig })
+  const { user } = await payload.auth({ headers })
+
+  if (!user) {
+    redirect(`/login?redirect=/dashboard/businesses/${id}/edit`)
+  }
+
+  let businessDoc
+  try {
+    businessDoc = await payload.findByID({
+      collection: 'businesses',
+      id,
+      overrideAccess: true,
+    })
+  } catch (err) {
+    console.error('Failed to load business by ID:', err)
+  }
+
+  if (!businessDoc) {
+    notFound()
+  }
+
+  const ownerId =
+    typeof businessDoc.owner === 'object' && businessDoc.owner !== null
+      ? (businessDoc.owner as { id: string }).id
+      : businessDoc.owner
+
+  if (user.role !== 'admin' && String(ownerId) !== String(user.id)) {
+    redirect('/dashboard/businesses')
+  }
+
+  const initialData: BusinessFormData = {
+    id: String(businessDoc.id),
+    name: businessDoc.name,
+    slug: businessDoc.slug,
+    category: businessDoc.category || undefined,
+    status: businessDoc.status || 'active',
+    description: businessDoc.description || undefined,
+    email: businessDoc.email || undefined,
+    phone: businessDoc.phone || undefined,
+    website: businessDoc.website || undefined,
+    googleReviewUrl: businessDoc.googleReviewUrl || undefined,
+    address: businessDoc.address || undefined,
+    settings: businessDoc.settings || undefined,
+    savedReviews: businessDoc.savedReviews || undefined,
+    updatedAt: businessDoc.updatedAt,
+  }
+
+  return <BusinessPageForm initialData={initialData} isEditing={true} />
+}

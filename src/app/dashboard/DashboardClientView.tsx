@@ -18,10 +18,7 @@ import {
   X,
 } from 'lucide-react'
 
-import {
-  BusinessFormModal,
-  BusinessFormData,
-} from '@/components/businesses/BusinessFormModal'
+import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
 
 export type BusinessItem = BusinessFormData
 
@@ -39,10 +36,6 @@ export function DashboardClientView({
   )
   const [embedCopied, setEmbedCopied] = useState(false)
 
-  // Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [editingBusiness, setEditingBusiness] = useState<BusinessItem | null>(null)
-
   const handleCopyLink = (id?: string, slug?: string) => {
     if (!id || !slug) return
     navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
@@ -56,31 +49,6 @@ export function DashboardClientView({
     navigator.clipboard?.writeText?.(snippet)
     setEmbedCopied(true)
     setTimeout(() => setEmbedCopied(false), 2000)
-  }
-
-  const openCreateModal = () => {
-    setEditingBusiness(null)
-    setIsModalOpen(true)
-  }
-
-  const openEditModal = (b: BusinessItem) => {
-    setEditingBusiness(b)
-    setIsModalOpen(true)
-  }
-
-  const handleBusinessSaved = (savedDoc: BusinessFormData) => {
-    setBusinesses((prev) => {
-      const idx = prev.findIndex((b) => b.id === savedDoc.id)
-      if (idx !== -1) {
-        const next = [...prev]
-        next[idx] = savedDoc as BusinessItem
-        return next
-      }
-      return [savedDoc as BusinessItem, ...prev]
-    })
-    if (!selectedEmbedBusiness || selectedEmbedBusiness.id === savedDoc.id) {
-      setSelectedEmbedBusiness(savedDoc as BusinessItem)
-    }
   }
 
   const filteredBusinesses = businesses.filter((b) => {
@@ -114,14 +82,13 @@ export function DashboardClientView({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openCreateModal}
+          <Link
+            href="/dashboard/businesses/new"
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
           >
             <Plus className="h-4 w-4" />
             Add Business
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -225,14 +192,13 @@ export function DashboardClientView({
               <p className="mt-1 text-xs text-muted-foreground max-w-sm">
                 Get started by creating your first business profile to generate your branded review page and QR code.
               </p>
-              <button
-                type="button"
-                onClick={openCreateModal}
+              <Link
+                href="/dashboard/businesses/new"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition"
               >
                 <Plus className="h-4 w-4" />
                 Create Business
-              </button>
+              </Link>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -353,15 +319,14 @@ export function DashboardClientView({
                             <span>Embed</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(b)}
+                          <Link
+                            href={`/dashboard/businesses/${b.id}/edit`}
                             className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
                             title="Edit business details"
                           >
                             <Edit2 className="h-3 w-3 text-muted-foreground" />
                             <span>Edit</span>
-                          </button>
+                          </Link>
                         </div>
                       </td>
                     </tr>
@@ -468,13 +433,6 @@ export function DashboardClientView({
         </div>
       </div>
 
-      {/* Add / Edit Business Modal Dialog (ALL FIELDS) */}
-      <BusinessFormModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSaved={handleBusinessSaved}
-        initialData={editingBusiness}
-      />
     </div>
   )
 }
