@@ -122,8 +122,9 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
     try {
       const formData = new FormData()
       formData.append('file', file)
+      formData.append('alt', file.name)
 
-      const res = await fetch('/api/vendor/upload', {
+      const res = await fetch('/api/media', {
         method: 'POST',
         body: formData,
       })
@@ -131,7 +132,12 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data?.error || `Failed to upload ${type}.`)
+        const errorMsg =
+          data?.errors?.[0]?.message ||
+          data?.message ||
+          data?.error ||
+          `Failed to upload ${type}.`
+        throw new Error(errorMsg)
       }
 
       if (type === 'logo') {
@@ -211,7 +217,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
 
     const payloadBody = {
       name: name.trim(),
-      slug: slug.trim(),
+      slug: slug.trim() || undefined,
       category,
       description: description.trim(),
       status,
@@ -232,13 +238,15 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
         showDescription,
       },
       savedReviews: savedReviews.filter((r) => r.review.trim().length > 0),
+      logo: logoId || null,
+      banner: bannerId || null,
     }
 
     try {
       const endpoint =
         isEditing && initialData?.id
-          ? `/api/vendor/businesses/${initialData.id}`
-          : '/api/vendor/businesses'
+          ? `/api/businesses/${initialData.id}`
+          : '/api/businesses'
       const method = isEditing && initialData?.id ? 'PATCH' : 'POST'
 
       const res = await fetch(endpoint, {
@@ -250,7 +258,12 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data?.error || 'Failed to save business profile.')
+        const errorMsg =
+          data?.errors?.[0]?.message ||
+          data?.message ||
+          data?.error ||
+          'Failed to save business profile.'
+        throw new Error(errorMsg)
       }
 
       setSuccess(

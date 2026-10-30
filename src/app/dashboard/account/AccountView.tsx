@@ -119,21 +119,55 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
     setPasswordLoading(true)
 
     try {
-      const res = await fetch('/api/account/password', {
+      // 1. Verify current credentials using Payload's native auth login
+      const verifyRes = await fetch('/api/users/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          currentPassword,
-          newPassword,
-          confirmPassword,
+          email: user.email,
+          password: currentPassword,
         }),
       })
 
-      const data = await res.json()
+      const verifyData = await verifyRes.json()
 
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to update password. Please check your credentials.')
+      if (!verifyRes.ok) {
+        const errorMsg =
+          verifyData?.errors?.[0]?.message ||
+          verifyData?.message ||
+          'Current password is incorrect. Please check and try again.'
+        throw new Error(errorMsg)
       }
+
+      // 2. Update password using Payload's native users update endpoint
+      const updateRes = await fetch(`/api/users/${user.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password: newPassword,
+        }),
+      })
+
+      const updateData = await updateRes.json()
+
+      if (!updateRes.ok) {
+        const errorMsg =
+          updateData?.errors?.[0]?.message ||
+          updateData?.message ||
+          updateData?.error ||
+          'Failed to update password. Please try again.'
+        throw new Error(errorMsg)
+      }
+
+      // 3. Re-login with new password to ensure session cookie is updated
+      await fetch('/api/users/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: user.email,
+          password: newPassword,
+        }),
+      })
 
       setPasswordSuccess('Password updated successfully. Your new credentials are now active.')
       setCurrentPassword('')
@@ -155,16 +189,21 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
     setProfileLoading(true)
 
     try {
-      const res = await fetch('/api/account/profile', {
-        method: 'POST',
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name: name.trim() }),
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data?.error || 'Failed to update profile.')
+        const errorMsg =
+          data?.errors?.[0]?.message ||
+          data?.message ||
+          data?.error ||
+          'Failed to update profile.'
+        throw new Error(errorMsg)
       }
 
       setProfileSuccess('Profile information saved successfully.')

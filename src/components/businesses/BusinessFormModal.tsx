@@ -231,7 +231,7 @@ export function BusinessFormModal({
 
     const payloadBody = {
       name: name.trim(),
-      slug: slug.trim(),
+      slug: slug.trim() || undefined,
       category,
       description: description.trim(),
       status,
@@ -256,8 +256,8 @@ export function BusinessFormModal({
 
     try {
       const endpoint = initialData?.id
-        ? `/api/vendor/businesses/${initialData.id}`
-        : '/api/vendor/businesses'
+        ? `/api/businesses/${initialData.id}`
+        : '/api/businesses'
       const method = initialData?.id ? 'PATCH' : 'POST'
 
       const res = await fetch(endpoint, {
@@ -269,7 +269,12 @@ export function BusinessFormModal({
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data?.error || 'Failed to save business profile.')
+        const errorMsg =
+          data?.errors?.[0]?.message ||
+          data?.message ||
+          data?.error ||
+          'Failed to save business profile.'
+        throw new Error(errorMsg)
       }
 
       const savedDoc: BusinessFormData = {

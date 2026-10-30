@@ -1,4 +1,4 @@
-import { slugField, type CollectionConfig } from 'payload'
+import { slugField, type CollectionConfig, type Where } from 'payload'
 
 export const Businesses: CollectionConfig = {
   slug: 'businesses',
@@ -13,11 +13,27 @@ export const Businesses: CollectionConfig = {
     read: ({ req }) => {
       if (req.user?.role === 'admin') return true
 
-      if (!req.user) return false
+      if (req.user) {
+        const query: Where = {
+          or: [
+            {
+              owner: {
+                equals: req.user.id,
+              },
+            },
+            {
+              status: {
+                equals: 'active',
+              },
+            },
+          ],
+        }
+        return query
+      }
 
       return {
-        owner: {
-          equals: req.user.id,
+        status: {
+          equals: 'active',
         },
       }
     },
@@ -50,10 +66,25 @@ export const Businesses: CollectionConfig = {
   },
 
   hooks: {
+    beforeValidate: [
+      ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) {
+          if (!data?.owner || req.user.role !== 'admin') {
+            return {
+              ...data,
+              owner: req.user.id,
+            }
+          }
+        }
+        return data
+      },
+    ],
     beforeChange: [
       ({ req, data, operation }) => {
-        if (operation === 'create' && req.user && !data.owner) {
-          data.owner = req.user.id
+        if (operation === 'create' && req.user) {
+          if (!data?.owner || req.user.role !== 'admin') {
+            data.owner = req.user.id
+          }
         }
         return data
       },
@@ -67,7 +98,7 @@ export const Businesses: CollectionConfig = {
       required: true,
       index: true,
     },
-    { ...slugField({ required: true }) },
+    { ...slugField({ useAsSlug: 'name' }) },
     {
       name: 'owner',
       type: 'relationship',

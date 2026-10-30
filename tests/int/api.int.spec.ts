@@ -17,4 +17,12 @@ describe('API', () => {
     })
     expect(users).toBeDefined()
   })
+
+  it('fetches businesses', async () => {
+    const businesses = await payload.find({
+      collection: 'businesses',
+    })
+    expect(businesses).toBeDefined()
+    expect(Array.isArray(businesses.docs)).toBe(true)
+  })
 })
