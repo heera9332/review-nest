@@ -22,18 +22,19 @@ import {
   X,
   Loader2,
   RotateCcw,
+  MoreHorizontal,
 } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
-import {
-  getPublicBusinessUrl,
-  getPublicEmbedUrl,
-  getPublicDisplayHost,
-} from '@/lib/site-url'
+import { getPublicBusinessUrl, getPublicEmbedUrl, getPublicDisplayHost } from '@/lib/site-url'
 import { BusinessQrCode } from '@/components/qr/BusinessQrCode'
-import {
-  PaginationControls,
-  type PaginationInfo,
-} from '@/components/ui/pagination-controls'
+import { PaginationControls, type PaginationInfo } from '@/components/ui/pagination-controls'
 
 export type BusinessItem = BusinessFormData
 
@@ -97,17 +98,23 @@ export function BusinessesPageClient({
   const [embedModalBusiness, setEmbedModalBusiness] = useState<BusinessItem | null>(null)
   const [embedCopied, setEmbedCopied] = useState(false)
 
-  // Listen to searchParams (e.g. ?action=create or ?edit=...)
+  // Listen to searchParams (e.g. ?action=create, ?edit=..., or ?business=...)
   useEffect(() => {
     const action = searchParams.get('action')
     const editId = searchParams.get('edit')
+    const businessSlug = searchParams.get('business')
 
     if (action === 'create') {
       router.push('/dashboard/businesses/new')
     } else if (editId) {
       router.push(`/dashboard/businesses/${editId}/edit`)
+    } else if (businessSlug) {
+      const match = initialBusinesses.find((b) => b.slug === businessSlug || b.id === businessSlug)
+      if (match) {
+        router.push(`/dashboard/businesses/${match.id}/edit`)
+      }
     }
-  }, [searchParams, router])
+  }, [searchParams, router, initialBusinesses])
 
   // Sync external search param changes to local search input
   useEffect(() => {
@@ -191,9 +198,7 @@ export function BusinessesPageClient({
   }
 
   const currentStatus = (searchParams.get('status')?.toLowerCase() || 'all') as
-    | 'all'
-    | 'active'
-    | 'inactive'
+    'all' | 'active' | 'inactive'
 
   const currentCategory = searchParams.get('category') || 'All'
 
@@ -206,7 +211,8 @@ export function BusinessesPageClient({
             Businesses
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create, configure, and monitor your branded customer review pages and Google Review destinations.
+            Create, configure, and monitor your branded customer review pages and Google Review
+            destinations.
           </p>
         </div>
 
@@ -306,7 +312,11 @@ export function BusinessesPageClient({
             <p className="mt-1 text-xl font-bold text-foreground">
               {stats.googleConnectedCount}{' '}
               <span className="text-xs font-normal text-muted-foreground">
-                ({stats.totalBusinesses ? Math.round((stats.googleConnectedCount / stats.totalBusinesses) * 100) : 0}%)
+                (
+                {stats.totalBusinesses
+                  ? Math.round((stats.googleConnectedCount / stats.totalBusinesses) * 100)
+                  : 0}
+                %)
               </span>
             </p>
           </div>
@@ -392,7 +402,8 @@ export function BusinessesPageClient({
           </div>
           <h3 className="text-base font-semibold text-foreground">No businesses added yet</h3>
           <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-            Create your first business profile to get a dedicated public review link, QR code, and Google redirect.
+            Create your first business profile to get a dedicated public review link, QR code, and
+            Google redirect.
           </p>
           <Link
             href="/dashboard/businesses/new"
@@ -417,7 +428,9 @@ export function BusinessesPageClient({
       ) : viewMode === 'grid' ? (
         /* GRID CARDS VIEW WITH PAGINATION */
         <div className="space-y-6">
-          <div className={`grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}>
+          <div
+            className={`grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}
+          >
             {initialBusinesses.map((b) => (
               <div
                 key={b.id}
@@ -431,7 +444,9 @@ export function BusinessesPageClient({
                         {b.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <h3 className="font-semibold text-foreground text-sm tracking-tight">{b.name}</h3>
+                        <h3 className="font-semibold text-foreground text-sm tracking-tight">
+                          {b.name}
+                        </h3>
                         <span className="text-[11px] text-muted-foreground capitalize">
                           {b.category || 'General Business'}
                         </span>
@@ -567,7 +582,9 @@ export function BusinessesPageClient({
       ) : (
         /* TABLE VIEW WITH PAGINATION */
         <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-          <div className={`overflow-x-auto transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}>
+          <div
+            className={`overflow-x-auto transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}
+          >
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -596,11 +613,16 @@ export function BusinessesPageClient({
                   <tr key={b.id} className="hover:bg-muted/30 transition-colors">
                     <td className="py-3.5 pl-4 pr-3 sm:pl-6">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 font-bold text-indigo-700 text-xs">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 font-bold text-indigo-700 text-xs shrink-0">
                           {b.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-semibold text-foreground">{b.name}</div>
+                          <Link
+                            href={`/dashboard/businesses/${b.id}/edit`}
+                            className="font-semibold text-foreground hover:text-indigo-600 transition hover:underline"
+                          >
+                            {b.name}
+                          </Link>
                           <div className="text-[11px] text-muted-foreground capitalize">
                             {b.category || 'General'}
                           </div>
@@ -644,7 +666,9 @@ export function BusinessesPageClient({
                           Connected
                         </span>
                       ) : (
-                        <span className="text-[11px] text-muted-foreground italic">Missing URL</span>
+                        <span className="text-[11px] text-muted-foreground italic">
+                          Missing URL
+                        </span>
                       )}
                     </td>
 
@@ -662,44 +686,74 @@ export function BusinessesPageClient({
                     </td>
 
                     <td className="px-3 py-3.5 text-right pr-4 sm:pr-6">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyLink(b.slug)}
-                          className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition cursor-pointer"
-                          title="Copy public link"
-                        >
-                          {copiedSlug === b.slug ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-600" />
-                              <span className="text-emerald-600">Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3 text-muted-foreground" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
+                      <div className="flex items-center justify-end">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-background text-muted-foreground hover:bg-muted hover:text-foreground shadow-2xs transition cursor-pointer"
+                            title="Actions"
+                            aria-label={`Actions for ${b.name}`}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Actions</span>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            side="bottom"
+                            sideOffset={4}
+                            className="w-48 text-xs"
+                          >
+                            <DropdownMenuItem
+                              render={<Link href={`/dashboard/businesses/${b.id}/edit`} />}
+                            >
+                              <Edit2 className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                              <span>Edit Details</span>
+                            </DropdownMenuItem>
 
-                        <button
-                          type="button"
-                          onClick={() => setQrModalBusiness(b)}
-                          className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition cursor-pointer"
-                          title="View QR Code"
-                        >
-                          <QrCode className="h-3 w-3 text-muted-foreground" />
-                          <span>QR</span>
-                        </button>
+                            <DropdownMenuItem
+                              render={
+                                <a
+                                  href={getPublicBusinessUrl(b.slug)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                />
+                              }
+                            >
+                              <ExternalLink className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                              <span>View Review Page</span>
+                            </DropdownMenuItem>
 
-                        <Link
-                          href={`/dashboard/businesses/${b.id}/edit`}
-                          className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
-                          title="Edit business configuration"
-                        >
-                          <Edit2 className="h-3 w-3 text-muted-foreground" />
-                          <span>Edit</span>
-                        </Link>
+                            <DropdownMenuItem onClick={(e) => handleCopyLink(b.slug, e)}>
+                              {copiedSlug === b.slug ? (
+                                <>
+                                  <Check className="mr-2 h-3.5 w-3.5 text-emerald-600" />
+                                  <span className="text-emerald-600 font-medium">Copied Link</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                  <span>Copy Public Link</span>
+                                </>
+                              )}
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+
+                            <DropdownMenuItem onClick={() => setQrModalBusiness(b)}>
+                              <QrCode className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                              <span>View QR Code</span>
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setEmbedModalBusiness(b)
+                                setEmbedCopied(false)
+                              }}
+                            >
+                              <Code2 className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                              <span>Embed Snippet</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </td>
                   </tr>
@@ -750,7 +804,8 @@ export function BusinessesPageClient({
             </div>
 
             <p className="mt-3 text-xs text-muted-foreground">
-              Paste this responsive snippet into your website (WordPress, Webflow, custom HTML) to collect reviews for{' '}
+              Paste this responsive snippet into your website (WordPress, Webflow, custom HTML) to
+              collect reviews for{' '}
               <strong className="text-foreground">{embedModalBusiness.name}</strong>.
             </p>
 

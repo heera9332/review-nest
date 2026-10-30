@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +46,7 @@ export function NavBusinesses({
   businesses: SidebarBusinessItem[]
   totalCount?: number
 }) {
+  const pathname = usePathname()
   const { isMobile } = useSidebar()
   const [copiedSlug, setCopiedSlug] = React.useState<string | null>(null)
 
@@ -90,84 +92,89 @@ export function NavBusinesses({
           </SidebarMenuItem>
         ) : (
           <>
-            {businesses.map((business) => (
-              <SidebarMenuItem key={business.id}>
-                <SidebarMenuButton
-                  render={<Link href={`/dashboard/businesses?business=${business.slug}`} />}
-                  tooltip={business.name}
-                >
-                  <Building2 className="h-4 w-4 text-indigo-600" />
-                  <span className="truncate">{business.name}</span>
-                  {business.status && (
-                    <span
-                      className={`ml-auto h-1.5 w-1.5 rounded-full ${
-                        business.status === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'
-                      }`}
-                    />
-                  )}
-                </SidebarMenuButton>
+            {businesses.map((business) => {
+              const isCurrent =
+                pathname === `/dashboard/businesses/${business.id}/edit` ||
+                pathname === `/dashboard/businesses/${business.id}`
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <SidebarMenuAction
-                        showOnHover
-                        className="aria-expanded:bg-muted"
-                        title="Business options"
+              return (
+                <SidebarMenuItem key={business.id}>
+                  <SidebarMenuButton
+                    isActive={isCurrent}
+                    render={<Link href={`/dashboard/businesses/${business.id}/edit`} />}
+                    tooltip={business.name}
+                  >
+                    <Building2 className="h-4 w-4 text-indigo-600" />
+                    <span className="truncate">{business.name}</span>
+                    {business.status && (
+                      <span
+                        className={`ml-auto h-1.5 w-1.5 rounded-full ${
+                          business.status === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'
+                        }`}
                       />
-                    }
-                  >
-                    <MoreHorizontal className="h-3.5 w-3.5" />
-                    <span className="sr-only">More</span>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    className="w-48"
-                    side={isMobile ? "bottom" : "right"}
-                    align={isMobile ? "end" : "start"}
-                  >
-                    <DropdownMenuItem
+                    )}
+                  </SidebarMenuButton>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
                       render={
-                        <a
-                          href={getPublicBusinessUrl(business.slug)}
-                          target="_blank"
-                          rel="noreferrer"
+                        <SidebarMenuAction
+                          showOnHover
+                          className="aria-expanded:bg-muted"
+                          title="Business options"
                         />
                       }
                     >
-                      <ExternalLink className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span>View Review Page</span>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      onClick={(e) => handleCopy(business.slug, e)}
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                      <span className="sr-only">More</span>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      className="w-48"
+                      side={isMobile ? "bottom" : "right"}
+                      align={isMobile ? "end" : "start"}
                     >
-                      {copiedSlug === business.slug ? (
-                        <>
-                          <Check className="mr-2 h-4 w-4 text-emerald-600" />
-                          <span className="text-emerald-600 font-medium">Copied Link</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span>Copy Public Link</span>
-                        </>
-                      )}
-                    </DropdownMenuItem>
+                      <DropdownMenuItem
+                        render={
+                          <Link href={`/dashboard/businesses/${business.id}/edit`} />
+                        }
+                      >
+                        <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />
+                        <span>Edit Details</span>
+                      </DropdownMenuItem>
 
-                    <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        render={
+                          <a
+                            href={getPublicBusinessUrl(business.slug)}
+                            target="_blank"
+                            rel="noreferrer"
+                          />
+                        }
+                      >
+                        <ExternalLink className="mr-2 h-4 w-4 text-muted-foreground" />
+                        <span>View Review Page</span>
+                      </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                      render={
-                        <Link href={`/dashboard/businesses?edit=${business.id}`} />
-                      }
-                    >
-                      <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span>Edit Details</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </SidebarMenuItem>
-            ))}
+                      <DropdownMenuItem
+                        onClick={(e) => handleCopy(business.slug, e)}
+                      >
+                        {copiedSlug === business.slug ? (
+                          <>
+                            <Check className="mr-2 h-4 w-4 text-emerald-600" />
+                            <span className="text-emerald-600 font-medium">Copied Link</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="mr-2 h-4 w-4 text-muted-foreground" />
+                            <span>Copy Public Link</span>
+                          </>
+                        )}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </SidebarMenuItem>
+              )
+            })}
 
             {displayCount > businesses.length && (
               <SidebarMenuItem>

@@ -14,24 +14,27 @@ import {
   QrCode,
   Code2,
   CheckCircle2,
+  AlertCircle,
   Edit2,
   Globe,
+  LayoutGrid,
+  List,
   X,
   Loader2,
   RotateCcw,
+  MoreHorizontal,
 } from 'lucide-react'
-
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
-import {
-  getPublicBusinessUrl,
-  getPublicEmbedUrl,
-  getPublicDisplayHost,
-} from '@/lib/site-url'
+import { getPublicBusinessUrl, getPublicEmbedUrl, getPublicDisplayHost } from '@/lib/site-url'
 import { BusinessQrCode } from '@/components/qr/BusinessQrCode'
-import {
-  PaginationControls,
-  type PaginationInfo,
-} from '@/components/ui/pagination-controls'
+import { PaginationControls, type PaginationInfo } from '@/components/ui/pagination-controls'
 
 export type BusinessItem = BusinessFormData
 
@@ -83,9 +86,14 @@ export function DashboardClientView({
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [selectedEmbedBusiness, setSelectedEmbedBusiness] = useState<BusinessItem | null>(
-    initialBusinesses[0] || null
+    initialBusinesses[0] || null,
   )
+
+  // Modals state (QR code and Embed modal)
+  const [qrModalBusiness, setQrModalBusiness] = useState<BusinessItem | null>(null)
+  const [embedModalBusiness, setEmbedModalBusiness] = useState<BusinessItem | null>(null)
   const [embedCopied, setEmbedCopied] = useState(false)
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
 
   // Keep search input in sync if URL changes externally
   useEffect(() => {
@@ -173,9 +181,7 @@ export function DashboardClientView({
   }
 
   const currentStatus = (searchParams.get('status')?.toLowerCase() || 'all') as
-    | 'all'
-    | 'active'
-    | 'inactive'
+    'all' | 'active' | 'inactive'
 
   return (
     <div className="w-full space-y-6">
@@ -215,7 +221,9 @@ export function DashboardClientView({
             </span>
             <span className="text-xs font-medium text-indigo-600">{stats.totalQrScans} via QR</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Total customer visits across profiles</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Total customer visits across profiles
+          </p>
         </div>
 
         {/* Stat 2: Directed to Google */}
@@ -228,7 +236,9 @@ export function DashboardClientView({
             <span className="text-2xl font-bold tracking-tight text-foreground">
               {stats.totalGoogleClicks}
             </span>
-            <span className="text-xs font-medium text-emerald-600">{stats.avgConversionRate}% rate</span>
+            <span className="text-xs font-medium text-emerald-600">
+              {stats.avgConversionRate}% rate
+            </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">Customers directed to Google Reviews</p>
         </div>
@@ -251,7 +261,9 @@ export function DashboardClientView({
         {/* Stat 4: Google Destinations Connected */}
         <div className="rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Google Destinations</span>
+            <span className="text-xs font-medium uppercase tracking-wider">
+              Google Destinations
+            </span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
@@ -264,14 +276,19 @@ export function DashboardClientView({
                 : '0%'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Configured Google Review destinations</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Configured Google Review destinations
+          </p>
         </div>
       </div>
 
       {/* Main Content Area */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Businesses Table with Server-Side Pagination */}
-        <div id="businesses" className="lg:col-span-8 rounded-xl border bg-card shadow-xs overflow-hidden flex flex-col justify-between">
+        <div
+          id="businesses"
+          className="lg:col-span-8 rounded-xl border bg-card shadow-xs overflow-hidden flex flex-col justify-between"
+        >
           <div>
             {/* Table Toolbar */}
             <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b bg-muted/30">
@@ -281,7 +298,8 @@ export function DashboardClientView({
                   <p className="text-xs text-muted-foreground">
                     {pagination.totalDocs > 0 ? (
                       <>
-                        Page {pagination.page} of {pagination.totalPages} ({pagination.totalDocs} total)
+                        Page {pagination.page} of {pagination.totalPages} ({pagination.totalDocs}{' '}
+                        total)
                       </>
                     ) : (
                       'No matching profiles'
@@ -345,9 +363,12 @@ export function DashboardClientView({
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 mb-3">
                   <Building2 className="h-6 w-6" />
                 </div>
-                <h3 className="text-sm font-semibold text-foreground">No businesses registered yet</h3>
+                <h3 className="text-sm font-semibold text-foreground">
+                  No businesses registered yet
+                </h3>
                 <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-                  Get started by creating your first business profile to generate your branded review page and QR code.
+                  Get started by creating your first business profile to generate your branded
+                  review page and QR code.
                 </p>
                 <Link
                   href="/dashboard/businesses/new"
@@ -370,7 +391,9 @@ export function DashboardClientView({
                 </button>
               </div>
             ) : (
-              <div className={`overflow-x-auto transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}>
+              <div
+                className={`overflow-x-auto transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}
+              >
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -451,7 +474,9 @@ export function DashboardClientView({
                               Connected
                             </span>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground italic">Missing URL</span>
+                            <span className="text-[11px] text-muted-foreground italic">
+                              Missing URL
+                            </span>
                           )}
                         </td>
 
@@ -470,61 +495,76 @@ export function DashboardClientView({
 
                         {/* Actions */}
                         <td className="px-3 py-3.5 text-right pr-4 sm:pr-6">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleCopyLink(b.id, b.slug)}
-                              className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
-                              title="Copy public link"
-                            >
-                              {copiedId === b.id ? (
-                                <>
-                                  <Check className="h-3 w-3 text-emerald-600" />
-                                  <span className="text-emerald-600">Copied</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="h-3 w-3 text-muted-foreground" />
-                                  <span>Copy Link</span>
-                                </>
-                              )}
-                            </button>
+                          <div className="flex items-center justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-background text-muted-foreground hover:bg-muted hover:text-foreground shadow-2xs transition cursor-pointer"
+                                title="Actions"
+                                aria-label={`Actions for ${b.name}`}
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Actions</span>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                side="bottom"
+                                sideOffset={4}
+                                className="w-48 text-xs"
+                              >
+                                <DropdownMenuItem
+                                  render={<Link href={`/dashboard/businesses/${b.id}/edit`} />}
+                                >
+                                  <Edit2 className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                  <span>Edit Details</span>
+                                </DropdownMenuItem>
 
-                            <button
-                              type="button"
-                              onClick={() => setSelectedEmbedBusiness(b)}
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium shadow-2xs transition ${
-                                selectedEmbedBusiness?.id === b.id
-                                  ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                                  : 'bg-background text-foreground hover:bg-muted'
-                              }`}
-                              title="Select for embed preview"
-                            >
-                              <Code2 className="h-3 w-3" />
-                              <span>Embed</span>
-                            </button>
+                                <DropdownMenuItem
+                                  render={
+                                    <a
+                                      href={getPublicBusinessUrl(b.slug)}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    />
+                                  }
+                                >
+                                  <ExternalLink className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                  <span>View Review Page</span>
+                                </DropdownMenuItem>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedEmbedBusiness(b)
-                                document.getElementById('qr-codes')?.scrollIntoView({ behavior: 'smooth' })
-                              }}
-                              className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
-                              title="Preview and download real QR code"
-                            >
-                              <QrCode className="h-3 w-3 text-indigo-600" />
-                              <span>QR</span>
-                            </button>
+                                <DropdownMenuItem onClick={(e) => handleCopyLink(b.slug, e)}>
+                                  {copiedSlug === b.slug ? (
+                                    <>
+                                      <Check className="mr-2 h-3.5 w-3.5 text-emerald-600" />
+                                      <span className="text-emerald-600 font-medium">
+                                        Copied Link
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                      <span>Copy Public Link</span>
+                                    </>
+                                  )}
+                                </DropdownMenuItem>
 
-                            <Link
-                              href={`/dashboard/businesses/${b.id}/edit`}
-                              className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted shadow-2xs transition"
-                              title="Edit business details"
-                            >
-                              <Edit2 className="h-3 w-3 text-muted-foreground" />
-                              <span>Edit</span>
-                            </Link>
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem onClick={() => setQrModalBusiness(b)}>
+                                  <QrCode className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                  <span>View QR Code</span>
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setEmbedModalBusiness(b)
+                                    setEmbedCopied(false)
+                                  }}
+                                >
+                                  <Code2 className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                  <span>Embed Snippet</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </td>
                       </tr>
@@ -566,7 +606,8 @@ export function DashboardClientView({
 
                 <p className="mt-1.5 text-xs text-muted-foreground">
                   Embed review collection for{' '}
-                  <strong className="text-foreground">{selectedEmbedBusiness.name}</strong> onto your website.
+                  <strong className="text-foreground">{selectedEmbedBusiness.name}</strong> onto
+                  your website.
                 </p>
 
                 <div className="mt-3.5 rounded-lg border bg-muted/60 p-3 font-mono text-[11px] text-muted-foreground break-all">

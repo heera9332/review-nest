@@ -28,6 +28,38 @@ export default async function BusinessesPage({
   }
 
   const resolvedParams = searchParams ? await searchParams : {}
+
+  if (resolvedParams.business) {
+    const target = String(resolvedParams.business).trim()
+    try {
+      const match = await payload.find({
+        collection: 'businesses',
+        where: {
+          and: [
+            ...(user.role === 'admin' ? [] : [{ owner: { equals: user.id } }]),
+            {
+              or: [
+                { slug: { equals: target } },
+                { id: { equals: target } },
+              ],
+            },
+          ],
+        },
+        limit: 1,
+        overrideAccess: true,
+      })
+      if (match.docs[0]) {
+        redirect(`/dashboard/businesses/${match.docs[0].id}/edit`)
+      }
+    } catch (err) {
+      // If error or redirect was thrown, re-throw if it's NEXT_REDIRECT
+      if (err && typeof err === 'object' && 'digest' in err) {
+        throw err
+      }
+      console.error('Error finding business by param in BusinessesPage:', err)
+    }
+  }
+
   const viewMode = (resolvedParams.view === 'table' ? 'table' : 'grid') as 'grid' | 'table'
   const defaultLimit = viewMode === 'table' ? 10 : 6
   const page = Math.max(1, parseInt(String(resolvedParams.page || '1'), 10) || 1)
