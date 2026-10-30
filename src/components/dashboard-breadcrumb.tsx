@@ -21,18 +21,18 @@ export function DashboardBreadcrumb() {
   const isAccount = pathname.startsWith('/dashboard/account')
 
   return (
-    <Breadcrumb className="flex items-center">
-      <BreadcrumbList className="flex items-center gap-1.5">
+    <Breadcrumb className="flex items-center min-w-0">
+      <BreadcrumbList className="flex items-center gap-1 sm:gap-1.5 min-w-0 text-xs sm:text-sm">
         {isDashboardHome ? (
           <BreadcrumbItem>
-            <BreadcrumbPage>Dashboard</BreadcrumbPage>
+            <BreadcrumbPage className="truncate">Dashboard</BreadcrumbPage>
           </BreadcrumbItem>
         ) : (
           <>
-            <BreadcrumbItem>
+            <BreadcrumbItem className="hidden sm:inline-flex">
               <BreadcrumbLink render={<Link href="/dashboard" />}>Dashboard</BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className="hidden sm:inline-flex" />
 
             {isNewBusiness ? (
               <>
@@ -41,7 +41,7 @@ export function DashboardBreadcrumb() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>New Business</BreadcrumbPage>
+                  <BreadcrumbPage className="truncate max-w-[120px] sm:max-w-none">New Business</BreadcrumbPage>
                 </BreadcrumbItem>
               </>
             ) : isEditBusiness ? (
@@ -51,20 +51,20 @@ export function DashboardBreadcrumb() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Edit Business</BreadcrumbPage>
+                  <BreadcrumbPage className="truncate max-w-[120px] sm:max-w-none">Edit Business</BreadcrumbPage>
                 </BreadcrumbItem>
               </>
             ) : isBusinesses ? (
               <BreadcrumbItem>
-                <BreadcrumbPage>Businesses</BreadcrumbPage>
+                <BreadcrumbPage className="truncate">Businesses</BreadcrumbPage>
               </BreadcrumbItem>
             ) : isAccount ? (
               <BreadcrumbItem>
-                <BreadcrumbPage>My Account</BreadcrumbPage>
+                <BreadcrumbPage className="truncate">My Account</BreadcrumbPage>
               </BreadcrumbItem>
             ) : (
               <BreadcrumbItem>
-                <BreadcrumbPage>Dashboard</BreadcrumbPage>
+                <BreadcrumbPage className="truncate">Dashboard</BreadcrumbPage>
               </BreadcrumbItem>
             )}
           </>

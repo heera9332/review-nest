@@ -81,13 +81,13 @@ export function PaginationControls({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 py-3 px-4 border-t bg-muted/20 sm:flex-row sm:items-center sm:justify-between text-xs',
+        'flex flex-col gap-2.5 py-2.5 px-3 sm:px-4 border-t bg-muted/20 sm:flex-row sm:items-center sm:justify-between text-xs',
         className
       )}
     >
       {/* Left: Summary text & Limit selector */}
-      <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
-        <span>
+      <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3 text-muted-foreground">
+        <span className="text-[11px] sm:text-xs">
           Showing{' '}
           <strong className="font-semibold text-foreground">{startItem}</strong>
           {' to '}
@@ -118,8 +118,8 @@ export function PaginationControls({
         )}
       </div>
 
-      {/* Right: Page Buttons */}
-      <div className="flex items-center gap-1 self-center sm:self-auto">
+      {/* Right: Page Navigation Buttons */}
+      <div className="flex items-center justify-center sm:justify-end gap-1 self-stretch sm:self-auto">
         {/* First page button */}
         <button
           type="button"
@@ -145,8 +145,13 @@ export function PaginationControls({
           <span className="hidden sm:inline">Prev</span>
         </button>
 
-        {/* Numbered page buttons with smart ellipsis */}
-        <div className="flex items-center gap-1 mx-1">
+        {/* Mobile Page Indicator */}
+        <span className="px-2 text-xs font-medium text-foreground sm:hidden select-none whitespace-nowrap">
+          {page} / {totalPages}
+        </span>
+
+        {/* Numbered page buttons with smart ellipsis (Desktop/Tablet) */}
+        <div className="hidden sm:flex items-center gap-1 mx-1">
           {pageRange.map((item, idx) => {
             if (item === 'ellipsis') {
               return (

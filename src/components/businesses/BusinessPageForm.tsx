@@ -305,14 +305,14 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => router.push('/dashboard/businesses')}
             disabled={loading}
-            className="text-xs"
+            className="flex-1 sm:flex-initial text-xs"
           >
             Cancel
           </Button>
@@ -321,7 +321,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
             size="sm"
             onClick={handleSubmit}
             disabled={loading}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4"
+            className="flex-1 sm:flex-initial bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4"
           >
             {loading ? (
               <>
@@ -419,8 +419,8 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   <span>Review Page URL Slug *</span>
                   <span className="text-[10px] text-muted-foreground font-normal">Public Link</span>
                 </label>
-                <div className="flex items-center rounded-md border border-input bg-muted/30 px-3">
-                  <span className="text-xs text-muted-foreground font-mono">
+                <div className="flex items-center rounded-md border border-input bg-muted/30 px-3 min-w-0">
+                  <span className="text-xs text-muted-foreground font-mono shrink-0 select-none">
                     {getPublicDisplayHost()}/
                   </span>
                   <input
@@ -429,7 +429,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                     placeholder="pine-and-oak"
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
-                    className="w-full bg-transparent py-2 pl-1 text-xs font-mono text-foreground focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent py-2 pl-1 text-xs font-mono text-foreground focus:outline-none"
                   />
                 </div>
                 <p className="text-[11px] text-muted-foreground">
@@ -638,22 +638,24 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   <label className="text-xs font-semibold text-foreground">
                     Primary Brand Color
                   </label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="color"
-                      value={primaryColor}
-                      onChange={(e) => setPrimaryColor(e.target.value)}
-                      className="h-9 w-12 cursor-pointer rounded border border-border bg-transparent p-0.5"
-                    />
-                    <Input
-                      type="text"
-                      value={primaryColor}
-                      onChange={(e) => setPrimaryColor(e.target.value)}
-                      placeholder="#1a73e8"
-                      className="w-32 text-xs font-mono uppercase"
-                    />
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="color"
+                        value={primaryColor}
+                        onChange={(e) => setPrimaryColor(e.target.value)}
+                        className="h-9 w-12 cursor-pointer rounded border border-border bg-transparent p-0.5 shrink-0"
+                      />
+                      <Input
+                        type="text"
+                        value={primaryColor}
+                        onChange={(e) => setPrimaryColor(e.target.value)}
+                        placeholder="#1a73e8"
+                        className="w-28 sm:w-32 text-xs font-mono uppercase"
+                      />
+                    </div>
                     <div
-                      className="h-9 flex-1 rounded-md border flex items-center justify-center text-xs text-white font-medium shadow-2xs"
+                      className="h-9 w-full sm:flex-1 rounded-md border flex items-center justify-center text-xs text-white font-medium shadow-2xs"
                       style={{ backgroundColor: primaryColor }}
                     >
                       Brand Button Preview
@@ -851,9 +853,9 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
               {savedReviews.map((item, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-2.5 rounded-lg border bg-muted/20 p-3.5"
+                  className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5 rounded-lg border bg-muted/20 p-3 sm:p-3.5"
                 >
-                  <div className="w-28 shrink-0">
+                  <div className="w-full sm:w-28 shrink-0">
                     <select
                       value={item.locale}
                       onChange={(e) => handleUpdatePrompt(idx, 'locale', e.target.value)}
@@ -864,7 +866,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                     </select>
                   </div>
 
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <textarea
                       rows={2}
                       value={item.review}
@@ -874,15 +876,17 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRemovePrompt(idx)}
-                    disabled={savedReviews.length === 1}
-                    className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive transition disabled:opacity-30 cursor-pointer"
-                    title="Remove prompt"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex justify-end sm:block shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePrompt(idx)}
+                      disabled={savedReviews.length === 1}
+                      className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive transition disabled:opacity-30 cursor-pointer"
+                      title="Remove prompt"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </CardContent>

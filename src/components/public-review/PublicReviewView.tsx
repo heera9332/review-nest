@@ -265,14 +265,14 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
       className={`w-full ${
         isEmbed
           ? 'p-0 max-w-full'
-          : 'min-h-screen bg-gradient-to-b from-neutral-50 via-white to-neutral-50/50 py-6 sm:py-12 px-4'
+          : 'min-h-screen bg-gradient-to-b from-neutral-50 via-white to-neutral-50/50 py-4 sm:py-12 px-3 sm:px-4'
       }`}
     >
       <div className="mx-auto w-full max-w-lg">
         {/* Main Card Container */}
         <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xl shadow-neutral-900/5 transition">
           {/* 1. Header Banner */}
-          <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-neutral-900">
+          <div className="relative h-28 sm:h-36 w-full overflow-hidden bg-neutral-900">
             {business.bannerUrl ? (
               <img
                 src={business.bannerUrl}
@@ -314,7 +314,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
           </div>
 
           {/* 2. Business Profile Header */}
-          <div className="relative px-6 pb-6 pt-0 text-center">
+          <div className="relative px-4 sm:px-6 pb-5 sm:pb-6 pt-0 text-center">
             {/* Business Logo Avatar */}
             <div className="relative -mt-12 mb-3 inline-block">
               {business.logoUrl ? (
@@ -368,7 +368,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
             )}
 
             {/* 3. Interactive Review Form */}
-            <div className="mt-6 rounded-xl border border-neutral-100 bg-neutral-50/60 p-4 sm:p-5 text-left">
+            <div className="mt-6 rounded-xl border border-neutral-100 bg-neutral-50/60 p-3.5 sm:p-5 text-left">
               {/* Star Rating Section */}
               {showRatingStars && (
                 <div className="text-center">
@@ -409,7 +409,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
               {/* Single Random Saved Review Suggestion */}
               {currentPrompt && (
                 <div className="mt-5 border-t border-neutral-200/60 pt-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
                       <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                       Suggested Review

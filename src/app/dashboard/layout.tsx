@@ -1,4 +1,5 @@
 import React from 'react'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers.js'
@@ -20,7 +21,13 @@ const inter = Inter({
   display: 'swap',
 })
 
-export const metadata = {
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+}
+
+export const metadata: Metadata = {
   title: 'Vendor Dashboard — ReviewNest',
   description: 'Manage review destinations, business profiles, and customer feedback links.',
 }
@@ -86,21 +93,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
             <SidebarInset>
               {/* Sticky Dashboard Header */}
-              <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 sm:px-6 lg:px-8 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-                <div className="flex items-center gap-2">
+              <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-3 sm:px-6 lg:px-8 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                   <SidebarTrigger className="-ml-1" />
-                  <Separator orientation="vertical" className="mr-2 h-4 self-center" />
+                  <Separator orientation="vertical" className="mr-1.5 sm:mr-2 h-4 self-center" />
                   <DashboardBreadcrumb />
                 </div>
 
                 {/* Right Top Header Actions: View Landing + Vendor Profile */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                   <Link
                     href="/"
                     target="_blank"
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition"
+                    title="View Public Site"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 sm:px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition"
                   >
-                    <span>View Public Site</span>
+                    <span className="hidden sm:inline">View Public Site</span>
                     <ExternalLink className="h-3 w-3 text-muted-foreground" />
                   </Link>
 
@@ -122,7 +130,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </header>
 
               {/* Main Content Area */}
-              <div className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+              <div className="flex flex-1 flex-col p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
                 {children}
               </div>
             </SidebarInset>

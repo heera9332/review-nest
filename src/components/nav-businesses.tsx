@@ -47,8 +47,14 @@ export function NavBusinesses({
   totalCount?: number
 }) {
   const pathname = usePathname()
-  const { isMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const [copiedSlug, setCopiedSlug] = React.useState<string | null>(null)
+
+  const handleLinkClick = () => {
+    if (isMobile) {
+      setOpenMobile(false)
+    }
+  }
 
   const handleCopy = (slug: string, e: React.MouseEvent) => {
     e.preventDefault()
@@ -64,14 +70,14 @@ export function NavBusinesses({
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between px-2">
         <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          <Link href="/dashboard/businesses" className="hover:text-foreground transition">
+          <Link href="/dashboard/businesses" onClick={handleLinkClick} className="hover:text-foreground transition">
             Businesses ({displayCount})
           </Link>
         </SidebarGroupLabel>
         <SidebarGroupAction
           title="Add Business"
           render={
-            <Link href="/dashboard/businesses/new">
+            <Link href="/dashboard/businesses/new" onClick={handleLinkClick}>
               <Plus className="h-3.5 w-3.5" />
               <span className="sr-only">Add Business</span>
             </Link>
@@ -83,7 +89,7 @@ export function NavBusinesses({
         {businesses.length === 0 ? (
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link href="/dashboard/businesses/new" />}
+              render={<Link href="/dashboard/businesses/new" onClick={handleLinkClick} />}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
               <Plus className="h-3.5 w-3.5 text-indigo-600" />
@@ -101,7 +107,7 @@ export function NavBusinesses({
                 <SidebarMenuItem key={business.id}>
                   <SidebarMenuButton
                     isActive={isCurrent}
-                    render={<Link href={`/dashboard/businesses/${business.id}/edit`} />}
+                    render={<Link href={`/dashboard/businesses/${business.id}/edit`} onClick={handleLinkClick} />}
                     tooltip={business.name}
                   >
                     <Building2 className="h-4 w-4 text-indigo-600" />
@@ -135,7 +141,7 @@ export function NavBusinesses({
                     >
                       <DropdownMenuItem
                         render={
-                          <Link href={`/dashboard/businesses/${business.id}/edit`} />
+                          <Link href={`/dashboard/businesses/${business.id}/edit`} onClick={handleLinkClick} />
                         }
                       >
                         <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />
@@ -179,7 +185,7 @@ export function NavBusinesses({
             {displayCount > businesses.length && (
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  render={<Link href="/dashboard/businesses" />}
+                  render={<Link href="/dashboard/businesses" onClick={handleLinkClick} />}
                   className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
                 >
                   <span className="truncate">View all {displayCount} profiles</span>

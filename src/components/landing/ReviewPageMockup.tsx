@@ -27,29 +27,29 @@ export function ReviewPageMockup() {
       {/* Outer Browser Window Frame */}
       <div className="overflow-hidden rounded-xl border border-neutral-200/90 bg-white shadow-xl shadow-neutral-900/5">
         {/* Browser Top Bar */}
-        <div className="flex h-10 items-center justify-between border-b border-neutral-200 bg-neutral-50/90 px-4">
+        <div className="flex h-10 items-center justify-between border-b border-neutral-200 bg-neutral-50/90 px-3 sm:px-4">
           {/* Traffic dots */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span className="h-2.5 w-2.5 rounded-full bg-neutral-300/80" />
             <span className="h-2.5 w-2.5 rounded-full bg-neutral-300/80" />
             <span className="h-2.5 w-2.5 rounded-full bg-neutral-300/80" />
           </div>
 
           {/* URL bar */}
-          <div className="flex w-64 items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-mono text-neutral-500">
-            <Lock className="h-3 w-3 text-emerald-600" />
+          <div className="flex flex-1 max-w-[180px] sm:max-w-xs items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] font-mono text-neutral-500 min-w-0 mx-2">
+            <Lock className="h-3 w-3 text-emerald-600 shrink-0" />
             <span className="truncate">{getPublicDisplayHost()}/apex-physio</span>
           </div>
 
           {/* Right spacer / icon */}
-          <div className="w-10 text-right">
+          <div className="w-8 sm:w-10 text-right shrink-0">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-100" />
           </div>
         </div>
 
         {/* Browser Viewport Content: Sample Business Review Page */}
-        <div className="relative bg-neutral-50/50 p-6 sm:p-8">
-          <div className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6 sm:p-7 shadow-xs">
+        <div className="relative bg-neutral-50/50 p-3.5 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-4 sm:p-7 shadow-xs">
             {/* Business Logo & Header */}
             <div className="flex flex-col items-center text-center">
               <div className="relative flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-sm ring-4 ring-indigo-50">

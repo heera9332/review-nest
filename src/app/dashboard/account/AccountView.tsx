@@ -228,13 +228,13 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
         </div>
 
         {/* Navigation Tabs Pill */}
-        <div className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-1 text-xs font-medium">
+        <div className="w-full grid grid-cols-2 sm:w-auto sm:inline-flex items-center rounded-lg border border-border bg-muted/40 p-1 text-xs font-medium">
           <button
             type="button"
             onClick={() => setActiveTab('security')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 transition cursor-pointer ${
               activeTab === 'security'
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-sm font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -244,9 +244,9 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 transition cursor-pointer ${
               activeTab === 'profile'
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-sm font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -320,12 +320,12 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
 
               <div>
                 <span className="text-[11px] text-muted-foreground block mb-1">User ID</span>
-                <div className="flex items-center justify-between rounded-md bg-muted/60 p-1.5 font-mono text-[11px] text-muted-foreground border">
-                  <span className="truncate max-w-[180px]">{user.id}</span>
+                <div className="flex items-center justify-between gap-2 rounded-md bg-muted/60 p-1.5 font-mono text-[11px] text-muted-foreground border">
+                  <span className="truncate min-w-0 flex-1">{user.id}</span>
                   <button
                     type="button"
                     onClick={handleCopyId}
-                    className="p-1 hover:text-foreground transition cursor-pointer"
+                    className="p-1 hover:text-foreground transition cursor-pointer shrink-0"
                     title="Copy User ID"
                   >
                     {copiedId ? (

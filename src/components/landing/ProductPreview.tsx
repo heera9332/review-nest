@@ -87,29 +87,29 @@ export function ProductPreview() {
           </div>
 
           {/* Sub Navigation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/80 bg-neutral-50/60 px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-1 sm:gap-2 text-xs font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 bg-neutral-50/60 px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-1 sm:gap-2 text-xs font-medium overflow-x-auto max-w-full pb-0.5 sm:pb-0">
               <button
                 type="button"
-                className="rounded-md bg-white border border-neutral-200 px-3 py-1.5 text-neutral-900 shadow-2xs font-semibold"
+                className="shrink-0 whitespace-nowrap rounded-md bg-white border border-neutral-200 px-3 py-1.5 text-neutral-900 shadow-2xs font-semibold"
               >
                 Businesses ({SAMPLE_BUSINESSES.length})
               </button>
               <button
                 type="button"
-                className="rounded-md px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                className="shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
               >
                 Review Links
               </button>
               <button
                 type="button"
-                className="rounded-md px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                className="shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
               >
                 Embed Snippets
               </button>
               <button
                 type="button"
-                className="rounded-md px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                className="shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
               >
                 Settings
               </button>
