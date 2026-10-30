@@ -245,6 +245,46 @@ export const Businesses: CollectionConfig = {
         },
       ],
     },
+    {
+      name: 'stats',
+      type: 'group',
+      admin: {
+        position: 'sidebar',
+      },
+      fields: [
+        {
+          name: 'views',
+          type: 'number',
+          defaultValue: 0,
+          admin: {
+            readOnly: true,
+          },
+        },
+        {
+          name: 'googleClicks',
+          type: 'number',
+          defaultValue: 0,
+          admin: {
+            readOnly: true,
+          },
+        },
+        {
+          name: 'qrScans',
+          type: 'number',
+          defaultValue: 0,
+          admin: {
+            readOnly: true,
+          },
+        },
+        {
+          name: 'lastVisitedAt',
+          type: 'date',
+          admin: {
+            readOnly: true,
+          },
+        },
+      ],
+    },
   ],
 
   timestamps: true,

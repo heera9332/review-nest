@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     businesses: Business;
+    analytics: Analytics;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     businesses: BusinessesSelect<false> | BusinessesSelect<true>;
+    analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -210,6 +212,28 @@ export interface Business {
         id?: string | null;
       }[]
     | null;
+  stats?: {
+    views?: number | null;
+    googleClicks?: number | null;
+    qrScans?: number | null;
+    lastVisitedAt?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics".
+ */
+export interface Analytics {
+  id: string;
+  business: string | Business;
+  event: 'view' | 'google_click' | 'qr_scan' | 'rating';
+  rating?: number | null;
+  source?: string | null;
+  locale?: string | null;
+  userAgent?: string | null;
+  referrer?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -248,6 +272,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'businesses';
         value: string | Business;
+      } | null)
+    | ({
+        relationTo: 'analytics';
+        value: string | Analytics;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -377,6 +405,29 @@ export interface BusinessesSelect<T extends boolean = true> {
         review?: T;
         id?: T;
       };
+  stats?:
+    | T
+    | {
+        views?: T;
+        googleClicks?: T;
+        qrScans?: T;
+        lastVisitedAt?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics_select".
+ */
+export interface AnalyticsSelect<T extends boolean = true> {
+  business?: T;
+  event?: T;
+  rating?: T;
+  source?: T;
+  locale?: T;
+  userAgent?: T;
+  referrer?: T;
   updatedAt?: T;
   createdAt?: T;
 }

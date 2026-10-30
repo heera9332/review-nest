@@ -44,6 +44,14 @@ export default async function DashboardPage() {
         address: doc.address || undefined,
         settings: doc.settings || undefined,
         savedReviews: doc.savedReviews || undefined,
+        stats: doc.stats
+          ? {
+              views: doc.stats.views ?? 0,
+              googleClicks: doc.stats.googleClicks ?? 0,
+              qrScans: doc.stats.qrScans ?? 0,
+              lastVisitedAt: doc.stats.lastVisitedAt || null,
+            }
+          : { views: 0, googleClicks: 0, qrScans: 0, lastVisitedAt: null },
         logoUrl,
         bannerUrl,
         updatedAt: doc.updatedAt,

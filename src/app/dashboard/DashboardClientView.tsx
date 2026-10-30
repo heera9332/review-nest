@@ -73,6 +73,13 @@ export function DashboardClientView({
   const activeCount = businesses.filter((b) => b.status === 'active').length
   const googleConnectedCount = businesses.filter((b) => Boolean(b.googleReviewUrl)).length
 
+  // Aggregated internal statistics
+  const totalViews = businesses.reduce((acc, b) => acc + (b.stats?.views || 0), 0)
+  const totalGoogleClicks = businesses.reduce((acc, b) => acc + (b.stats?.googleClicks || 0), 0)
+  const totalQrScans = businesses.reduce((acc, b) => acc + (b.stats?.qrScans || 0), 0)
+  const avgConversionRate =
+    totalViews > 0 ? Math.round((totalGoogleClicks / totalViews) * 100) : 0
+
   return (
     <div className="w-full space-y-6">
       {/* Page Header */}
@@ -97,9 +104,35 @@ export function DashboardClientView({
         </div>
       </div>
 
-      {/* Overview Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {/* Stat 1 */}
+      {/* Overview Stat Cards with Internal Metrics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Stat 1: Total Customer Visits */}
+        <div className="rounded-xl border bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between text-muted-foreground">
+            <span className="text-xs font-medium uppercase tracking-wider">Page Views</span>
+            <Globe className="h-4 w-4 text-indigo-600" />
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-bold tracking-tight text-foreground">{totalViews}</span>
+            <span className="text-xs font-medium text-indigo-600">{totalQrScans} via QR</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Total customer visits across profiles</p>
+        </div>
+
+        {/* Stat 2: Directed to Google */}
+        <div className="rounded-xl border bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between text-muted-foreground">
+            <span className="text-xs font-medium uppercase tracking-wider">Sent to Google</span>
+            <TrendingUp className="h-4 w-4 text-emerald-600" />
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-bold tracking-tight text-foreground">{totalGoogleClicks}</span>
+            <span className="text-xs font-medium text-emerald-600">{avgConversionRate}% rate</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Customers directed to Google Reviews</p>
+        </div>
+
+        {/* Stat 3: Registered Profiles */}
         <div className="rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">My Businesses</span>
@@ -109,35 +142,22 @@ export function DashboardClientView({
             <span className="text-2xl font-bold tracking-tight text-foreground">{businesses.length}</span>
             <span className="text-xs font-medium text-emerald-600">{activeCount} Active</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Managed under your vendor account</p>
+          <p className="mt-1 text-xs text-muted-foreground">Registered vendor profiles</p>
         </div>
 
-        {/* Stat 2 */}
+        {/* Stat 4: Google Destinations Connected */}
         <div className="rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Google Review Links</span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <span className="text-xs font-medium uppercase tracking-wider">Google Destinations</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-bold tracking-tight text-foreground">{googleConnectedCount}</span>
             <span className="text-xs font-medium text-muted-foreground">
-              {businesses.length ? `${Math.round((googleConnectedCount / businesses.length) * 100)}% connected` : '0%'}
+              {businesses.length ? `${Math.round((googleConnectedCount / businesses.length) * 100)}% linked` : '0%'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Direct Google destination URLs configured</p>
-        </div>
-
-        {/* Stat 3 */}
-        <div className="rounded-xl border bg-card p-5 shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Public Review Pages</span>
-            <Globe className="h-4 w-4 text-indigo-600" />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-foreground">{activeCount}</span>
-            <span className="text-xs font-medium text-indigo-600">Live</span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">Active endpoints accepting customer feedback</p>
+          <p className="mt-1 text-xs text-muted-foreground">Configured Google Review destinations</p>
         </div>
       </div>
 
@@ -222,6 +242,9 @@ export function DashboardClientView({
                     <th scope="col" className="hidden sm:table-cell px-3 py-3">
                       Google Dest.
                     </th>
+                    <th scope="col" className="hidden md:table-cell px-3 py-3">
+                      Performance
+                    </th>
                     <th scope="col" className="px-3 py-3 text-right pr-4 sm:pr-6">
                       Actions
                     </th>
@@ -286,6 +309,19 @@ export function DashboardClientView({
                         ) : (
                           <span className="text-[11px] text-muted-foreground italic">Missing URL</span>
                         )}
+                      </td>
+
+                      {/* Performance Stats */}
+                      <td className="hidden md:table-cell px-3 py-3.5">
+                        <div className="flex flex-col text-[11px]">
+                          <span className="font-semibold text-foreground">
+                            {b.stats?.views || 0}{' '}
+                            <span className="font-normal text-muted-foreground">views</span>
+                          </span>
+                          <span className="text-muted-foreground">
+                            {b.stats?.googleClicks || 0} to Google
+                          </span>
+                        </div>
                       </td>
 
                       {/* Actions */}
@@ -417,15 +453,24 @@ export function DashboardClientView({
                     {selectedEmbedBusiness.name}
                   </p>
                   <p className="text-[10px] text-muted-foreground">Scan to open review destination</p>
+                  <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {selectedEmbedBusiness.stats?.views || 0} views
+                    </span>
+                    <span>•</span>
+                    <span className="font-medium text-emerald-600">
+                      {selectedEmbedBusiness.stats?.googleClicks || 0} sent
+                    </span>
+                  </div>
                 </div>
 
                 <a
-                  href={getPublicBusinessUrl(selectedEmbedBusiness.slug)}
+                  href={`${getPublicBusinessUrl(selectedEmbedBusiness.slug)}?source=qr`}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
                 >
-                  <span>Test Public Page</span>
+                  <span>Test Public Page (via QR)</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>

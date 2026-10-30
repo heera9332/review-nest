@@ -47,6 +47,12 @@ export interface BusinessFormData {
     review: string
     id?: string | null
   }> | null
+  stats?: {
+    views?: number | null
+    googleClicks?: number | null
+    qrScans?: number | null
+    lastVisitedAt?: string | null
+  } | null
   logo?: string | { id: string; url?: string } | null
   logoUrl?: string | null
   banner?: string | { id: string; url?: string } | null

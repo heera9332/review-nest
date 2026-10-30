@@ -109,6 +109,13 @@ export function BusinessesPageClient({
   const activeCount = businesses.filter((b) => b.status === 'active').length
   const googleConnectedCount = businesses.filter((b) => Boolean(b.googleReviewUrl)).length
 
+  // Aggregated internal statistics
+  const totalViews = businesses.reduce((acc, b) => acc + (b.stats?.views || 0), 0)
+  const totalGoogleClicks = businesses.reduce((acc, b) => acc + (b.stats?.googleClicks || 0), 0)
+  const totalQrScans = businesses.reduce((acc, b) => acc + (b.stats?.qrScans || 0), 0)
+  const avgConversionRate =
+    totalViews > 0 ? Math.round((totalGoogleClicks / totalViews) * 100) : 0
+
   return (
     <div className="w-full space-y-6">
       {/* Page Header */}
@@ -161,43 +168,69 @@ export function BusinessesPageClient({
         </div>
       </div>
 
-      {/* Summary Stat Pills */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Summary Stat Pills with Real Internal Analytics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Metric 1: Total Customer Views */}
+        <div className="rounded-xl border bg-card p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Total Page Views</p>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-xl font-bold text-foreground">{totalViews}</span>
+              <span className="text-[11px] text-muted-foreground font-normal">
+                ({totalQrScans} QR)
+              </span>
+            </div>
+          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <Globe className="h-5 w-5" />
+          </div>
+        </div>
+
+        {/* Metric 2: Directed to Google Reviews */}
+        <div className="rounded-xl border bg-card p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Sent to Google</p>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-xl font-bold text-foreground">{totalGoogleClicks}</span>
+              <span className="text-[11px] text-emerald-600 font-medium">
+                ({avgConversionRate}%)
+              </span>
+            </div>
+          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <TrendingUp className="h-5 w-5" />
+          </div>
+        </div>
+
+        {/* Metric 3: Registered Profiles */}
         <div className="rounded-xl border bg-card p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Registered Profiles</p>
-            <p className="mt-1 text-xl font-bold text-foreground">{businesses.length}</p>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-xl font-bold text-foreground">{businesses.length}</span>
+              <span className="text-[11px] text-emerald-600 font-medium">
+                ({activeCount} Active)
+              </span>
+            </div>
           </div>
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
             <Building2 className="h-5 w-5" />
           </div>
         </div>
 
-        <div className="rounded-xl border bg-card p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Active Public Pages</p>
-            <p className="mt-1 text-xl font-bold text-foreground">
-              {activeCount}{' '}
-              <span className="text-xs font-normal text-muted-foreground">
-                ({businesses.length ? Math.round((activeCount / businesses.length) * 100) : 0}%)
-              </span>
-            </p>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-            <Globe className="h-5 w-5" />
-          </div>
-        </div>
-
+        {/* Metric 4: Google Destinations Connected */}
         <div className="rounded-xl border bg-card p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Google Destinations</p>
             <p className="mt-1 text-xl font-bold text-foreground">
               {googleConnectedCount}{' '}
-              <span className="text-xs font-normal text-muted-foreground">connected</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                ({businesses.length ? Math.round((googleConnectedCount / businesses.length) * 100) : 0}%)
+              </span>
             </p>
           </div>
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <TrendingUp className="h-5 w-5" />
+            <CheckCircle2 className="h-5 w-5" />
           </div>
         </div>
       </div>
@@ -337,7 +370,7 @@ export function BusinessesPageClient({
                   </p>
                 </div>
 
-                {/* Google status */}
+                {/* Google status & Internal Stats */}
                 <div className="mt-3 flex items-center justify-between text-xs pt-3 border-t">
                   <span className="text-muted-foreground text-[11px]">Google Reviews:</span>
                   {b.googleReviewUrl ? (
@@ -351,6 +384,14 @@ export function BusinessesPageClient({
                       URL missing
                     </span>
                   )}
+                </div>
+
+                <div className="mt-2 flex items-center justify-between text-[11px] pt-2 border-t border-dashed">
+                  <span className="text-muted-foreground">Activity:</span>
+                  <span className="font-semibold text-foreground">
+                    {b.stats?.views || 0} views •{' '}
+                    <span className="text-emerald-600">{b.stats?.googleClicks || 0} sent</span>
+                  </span>
                 </div>
               </div>
 
@@ -420,6 +461,9 @@ export function BusinessesPageClient({
                 <th scope="col" className="hidden sm:table-cell px-3 py-3">
                   Google Destination
                 </th>
+                <th scope="col" className="hidden md:table-cell px-3 py-3">
+                  Performance
+                </th>
                 <th scope="col" className="px-3 py-3 text-right pr-4 sm:pr-6">
                   Actions
                 </th>
@@ -480,6 +524,19 @@ export function BusinessesPageClient({
                     ) : (
                       <span className="text-[11px] text-muted-foreground italic">Missing URL</span>
                     )}
+                  </td>
+
+                  {/* Internal Performance Stats */}
+                  <td className="hidden md:table-cell px-3 py-3.5">
+                    <div className="flex flex-col text-[11px]">
+                      <span className="font-semibold text-foreground">
+                        {b.stats?.views || 0}{' '}
+                        <span className="font-normal text-muted-foreground">views</span>
+                      </span>
+                      <span className="text-muted-foreground">
+                        {b.stats?.googleClicks || 0} to Google
+                      </span>
+                    </div>
                   </td>
 
                   <td className="px-3 py-3.5 text-right pr-4 sm:pr-6">
@@ -568,34 +625,41 @@ export function BusinessesPageClient({
               <p className="font-mono text-xs text-muted-foreground mt-0.5">
                 {getPublicDisplayHost()}/{qrModalBusiness.slug}
               </p>
+              <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                <span>{qrModalBusiness.stats?.views || 0} views</span>
+                <span>•</span>
+                <span className="text-indigo-600 font-medium">
+                  {qrModalBusiness.stats?.qrScans || 0} QR scans
+                </span>
+              </div>
             </div>
 
             <div className="mt-4 flex flex-col gap-2">
               <button
                 type="button"
-                onClick={() => handleCopyLink(qrModalBusiness.slug)}
+                onClick={() => handleCopyLink(`${qrModalBusiness.slug}?source=qr`)}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted shadow-2xs transition"
               >
-                {copiedSlug === qrModalBusiness.slug ? (
+                {copiedSlug === `${qrModalBusiness.slug}?source=qr` || copiedSlug === qrModalBusiness.slug ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    <span className="text-emerald-600">Copied Public Link</span>
+                    <span className="text-emerald-600">Copied QR Destination URL</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Copy Page URL</span>
+                    <span>Copy QR URL</span>
                   </>
                 )}
               </button>
 
               <a
-                href={getPublicBusinessUrl(qrModalBusiness.slug)}
+                href={`${getPublicBusinessUrl(qrModalBusiness.slug)}?source=qr`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
               >
-                <span>Open Public Page</span>
+                <span>Open Public Page (as QR Scan)</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>

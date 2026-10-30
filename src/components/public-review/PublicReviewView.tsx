@@ -17,6 +17,7 @@ import {
   Shuffle,
 } from 'lucide-react'
 import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
+import { trackEvent } from '@/lib/track'
 
 export interface PublicBusinessData {
   id: string
@@ -80,6 +81,36 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
 
   // Index of the randomly displayed saved review
   const [currentPromptIndex, setCurrentPromptIndex] = useState<number>(0)
+
+  // Track page view and QR scan in our internal analytics system:
+  // Count views once per browser session per business, avoiding counts on every page refresh
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const sessionKey = `rn_view_${business.id}`
+    const alreadyViewed = sessionStorage.getItem(sessionKey)
+
+    const urlParams = new URLSearchParams(window.location.search)
+    const isQr = urlParams.get('source') === 'qr' || urlParams.get('ref') === 'qr'
+    const source = isEmbed ? 'embed' : isQr ? 'qr' : 'web'
+
+    if (!alreadyViewed) {
+      try {
+        sessionStorage.setItem(sessionKey, '1')
+      } catch {
+        // ignore in private browsing modes with storage restrictions
+      }
+
+      const eventType = isQr ? 'qr_scan' : 'view'
+      trackEvent({
+        businessId: business.id,
+        slug: business.slug,
+        event: eventType,
+        source,
+        locale: selectedLocale,
+      })
+    }
+  }, [business.id, business.slug, isEmbed])
 
   // Pick one saved review at random on mount or when locale changes
   useEffect(() => {
@@ -146,9 +177,31 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
     setReviewText(prompt)
   }
 
+  const handleRatingSelect = (selectedStar: number) => {
+    setRating(selectedStar)
+    trackEvent({
+      businessId: business.id,
+      slug: business.slug,
+      event: 'rating',
+      rating: selectedStar,
+      source: isEmbed ? 'embed' : 'web',
+      locale: selectedLocale,
+    })
+  }
+
   // Handle CTA Click: Copy review to clipboard and open Google Review link
   const handleOpenGoogle = async () => {
     const textToCopy = reviewText.trim()
+
+    // Track redirect to Google in internal business stats
+    trackEvent({
+      businessId: business.id,
+      slug: business.slug,
+      event: 'google_click',
+      rating,
+      source: isEmbed ? 'embed' : 'web',
+      locale: selectedLocale,
+    })
     if (textToCopy) {
       try {
         await navigator.clipboard.writeText(textToCopy)
@@ -330,7 +383,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                         <button
                           key={star}
                           type="button"
-                          onClick={() => setRating(star)}
+                          onClick={() => handleRatingSelect(star)}
                           onMouseEnter={() => setHoverRating(star)}
                           onMouseLeave={() => setHoverRating(null)}
                           className="p-1 transition-transform hover:scale-110 focus:outline-none cursor-pointer"
