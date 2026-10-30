@@ -72,11 +72,11 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
   const allSavedReviews = business.savedReviews || []
   const availableLocales = Array.from(new Set(allSavedReviews.map((r) => r.locale).filter(Boolean)))
   const [selectedLocale, setSelectedLocale] = useState<string>(
-    availableLocales.length > 0 ? availableLocales[0] : 'en'
+    availableLocales.length > 0 ? availableLocales[0] : 'en',
   )
 
   const filteredPrompts = allSavedReviews.filter((r) =>
-    availableLocales.length > 0 ? r.locale === selectedLocale : true
+    availableLocales.length > 0 ? r.locale === selectedLocale : true,
   )
 
   const googleDestination = getGoogleReviewDestinationUrl(business.googleReviewUrl)
@@ -181,7 +181,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
         {/* Main Card Container */}
         <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xl shadow-neutral-900/5 transition">
           {/* 1. Header Banner */}
-          <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-neutral-900">
+          <div className="relative h-48 w-full overflow-hidden bg-neutral-900">
             {business.bannerUrl ? (
               <img
                 src={business.bannerUrl}
@@ -248,10 +248,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                 {business.name}
               </h1>
               <span title="Verified Review Page" className="inline-flex items-center">
-                <CheckCircle2
-                  className="h-5 w-5 shrink-0"
-                  style={{ color: primaryColor }}
-                />
+                <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: primaryColor }} />
               </span>
             </div>
 
