@@ -14,6 +14,7 @@ import {
 
 export function DashboardBreadcrumb() {
   const pathname = usePathname()
+  const isDashboardHome = pathname === '/dashboard'
   const isBusinesses = pathname.startsWith('/dashboard/businesses')
   const isNewBusiness = pathname === '/dashboard/businesses/new'
   const isEditBusiness = pathname.startsWith('/dashboard/businesses/') && pathname.endsWith('/edit')
@@ -22,47 +23,51 @@ export function DashboardBreadcrumb() {
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        <BreadcrumbItem className="hidden sm:block">
-          <BreadcrumbLink href="/">ReviewNest</BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator className="hidden sm:block" />
-        <BreadcrumbItem className="hidden md:block">
-          <BreadcrumbLink href="/dashboard">Vendor Portal</BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator className="hidden md:block" />
-
-        {isNewBusiness ? (
-          <>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>New Business</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        ) : isEditBusiness ? (
-          <>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>Edit Business</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        ) : isBusinesses ? (
-          <BreadcrumbItem>
-            <BreadcrumbPage>Businesses</BreadcrumbPage>
-          </BreadcrumbItem>
-        ) : isAccount ? (
-          <BreadcrumbItem>
-            <BreadcrumbPage>My Account</BreadcrumbPage>
-          </BreadcrumbItem>
-        ) : (
+        {isDashboardHome ? (
           <BreadcrumbItem>
             <BreadcrumbPage>Dashboard</BreadcrumbPage>
           </BreadcrumbItem>
+        ) : (
+          <>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+
+            {isNewBusiness ? (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>New Business</BreadcrumbPage>
+                </BreadcrumbItem>
+              </>
+            ) : isEditBusiness ? (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>Edit Business</BreadcrumbPage>
+                </BreadcrumbItem>
+              </>
+            ) : isBusinesses ? (
+              <BreadcrumbItem>
+                <BreadcrumbPage>Businesses</BreadcrumbPage>
+              </BreadcrumbItem>
+            ) : isAccount ? (
+              <BreadcrumbItem>
+                <BreadcrumbPage>My Account</BreadcrumbPage>
+              </BreadcrumbItem>
+            ) : (
+              <BreadcrumbItem>
+                <BreadcrumbPage>Dashboard</BreadcrumbPage>
+              </BreadcrumbItem>
+            )}
+          </>
         )}
       </BreadcrumbList>
     </Breadcrumb>
