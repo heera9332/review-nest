@@ -59,7 +59,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
             <SidebarInset>
               {/* Sticky Dashboard Header */}
-              <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+              <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 sm:px-6 lg:px-8 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
                 <div className="flex items-center gap-2">
                   <SidebarTrigger className="-ml-1" />
                   <Separator orientation="vertical" className="mr-2 h-4" />
@@ -95,7 +95,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </header>
 
               {/* Main Content Area */}
-              <div className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+              <div className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
                 {children}
               </div>
             </SidebarInset>

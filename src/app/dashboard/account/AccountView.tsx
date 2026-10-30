@@ -215,7 +215,7 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
   }
 
   return (
-    <div className="flex-1 space-y-6 max-w-7xl mx-auto">
+    <div className="w-full space-y-6">
       {/* Top Page Header */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between border-b pb-5">
         <div>
