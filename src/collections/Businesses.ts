@@ -153,11 +153,17 @@ export const Businesses: CollectionConfig = {
       name: 'logo',
       type: 'upload',
       relationTo: 'media',
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'banner',
       type: 'upload',
       relationTo: 'media',
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'googleReviewUrl',
@@ -175,6 +181,14 @@ export const Businesses: CollectionConfig = {
         { label: 'Inactive', value: 'inactive' },
         { label: 'Suspended', value: 'suspended' },
       ],
+    },
+    {
+      name: 'isVarified',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'settings',

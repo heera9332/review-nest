@@ -197,6 +197,7 @@ export interface Business {
   banner?: (string | null) | Media;
   googleReviewUrl: string;
   status: 'active' | 'inactive' | 'suspended';
+  isVarified?: boolean | null;
   settings?: {
     primaryColor?: string | null;
     showRatingStars?: boolean | null;
@@ -361,6 +362,7 @@ export interface BusinessesSelect<T extends boolean = true> {
   banner?: T;
   googleReviewUrl?: T;
   status?: T;
+  isVarified?: T;
   settings?:
     | T
     | {
