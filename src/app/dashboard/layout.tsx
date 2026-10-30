@@ -89,7 +89,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 sm:px-6 lg:px-8 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
                 <div className="flex items-center gap-2">
                   <SidebarTrigger className="-ml-1" />
-                  <Separator orientation="vertical" className="mr-2 h-4" />
+                  <Separator orientation="vertical" className="mr-2 h-4 self-center" />
                   <DashboardBreadcrumb />
                 </div>
 
@@ -104,7 +104,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                     <ExternalLink className="h-3 w-3 text-muted-foreground" />
                   </Link>
 
-                  <Separator orientation="vertical" className="h-4" />
+                  <Separator orientation="vertical" className="h-4 self-center" />
 
                   {/* Vendor Profile menu on the header right side */}
                   <UserNav

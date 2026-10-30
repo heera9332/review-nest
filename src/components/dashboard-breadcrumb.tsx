@@ -21,8 +21,8 @@ export function DashboardBreadcrumb() {
   const isAccount = pathname.startsWith('/dashboard/account')
 
   return (
-    <Breadcrumb>
-      <BreadcrumbList>
+    <Breadcrumb className="flex items-center">
+      <BreadcrumbList className="flex items-center gap-1.5">
         {isDashboardHome ? (
           <BreadcrumbItem>
             <BreadcrumbPage>Dashboard</BreadcrumbPage>
@@ -30,14 +30,14 @@ export function DashboardBreadcrumb() {
         ) : (
           <>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
+              <BreadcrumbLink render={<Link href="/dashboard" />}>Dashboard</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
 
             {isNewBusiness ? (
               <>
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
+                  <BreadcrumbLink render={<Link href="/dashboard/businesses" />}>Businesses</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
@@ -47,7 +47,7 @@ export function DashboardBreadcrumb() {
             ) : isEditBusiness ? (
               <>
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/dashboard/businesses">Businesses</BreadcrumbLink>
+                  <BreadcrumbLink render={<Link href="/dashboard/businesses" />}>Businesses</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>

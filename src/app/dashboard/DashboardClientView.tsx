@@ -165,11 +165,15 @@ export function DashboardClientView({
     updateQuery({ q: null, search: null, status: null, page: 1 })
   }
 
-  const handleCopyLink = (id?: string, slug?: string) => {
-    if (!id || !slug) return
+  const handleCopyLink = (slug?: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    if (!slug) return
     navigator.clipboard?.writeText?.(getPublicBusinessUrl(slug))
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
+    setCopiedSlug(slug)
+    setTimeout(() => setCopiedSlug(null), 2000)
   }
 
   const handleCopyEmbed = () => {

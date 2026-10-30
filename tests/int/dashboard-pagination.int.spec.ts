@@ -1,17 +1,18 @@
-import { getPayload, Payload, type Where } from 'payload'
+import { getPayload, Payload } from 'payload'
 import config from '@/payload.config'
 import { describe, it, beforeAll, expect } from 'vitest'
 
 let payload: Payload
 let testVendor: any
 const testBusinessIds: string[] = []
+let timestamp: number
 
 describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
   beforeAll(async () => {
     const payloadConfig = await config
     payload = await getPayload({ config: payloadConfig })
 
-    const timestamp = Date.now()
+    timestamp = Date.now()
 
     // Create a dedicated vendor for pagination testing
     testVendor = await payload.create({
@@ -52,7 +53,12 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
     const limit = 3
     const page1Res = await payload.find({
       collection: 'businesses',
-      where: { owner: { equals: testVendor.id } },
+      where: {
+        and: [
+          { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
+        ],
+      },
       depth: 1,
       limit,
       page: 1,
@@ -75,7 +81,12 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
 
     const page1 = await payload.find({
       collection: 'businesses',
-      where: { owner: { equals: testVendor.id } },
+      where: {
+        and: [
+          { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
+        ],
+      },
       depth: 1,
       limit,
       page: 1,
@@ -85,7 +96,12 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
 
     const page2 = await payload.find({
       collection: 'businesses',
-      where: { owner: { equals: testVendor.id } },
+      where: {
+        and: [
+          { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
+        ],
+      },
       depth: 1,
       limit,
       page: 2,
@@ -95,7 +111,12 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
 
     const page3 = await payload.find({
       collection: 'businesses',
-      where: { owner: { equals: testVendor.id } },
+      where: {
+        and: [
+          { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
+        ],
+      },
       depth: 1,
       limit,
       page: 3,
@@ -139,6 +160,7 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
       where: {
         and: [
           { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
           {
             or: [
               { name: { contains: 'restaurant' } },
@@ -168,6 +190,7 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
       where: {
         and: [
           { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
           { status: { equals: 'active' } },
         ],
       },
@@ -186,7 +209,12 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
   it('calculates lightweight overview stats across all vendor businesses without full document loading', async () => {
     const statsRes = await payload.find({
       collection: 'businesses',
-      where: { owner: { equals: testVendor.id } },
+      where: {
+        and: [
+          { owner: { equals: testVendor.id } },
+          { id: { in: testBusinessIds } },
+        ],
+      },
       depth: 0,
       limit: 1000,
       pagination: false,
