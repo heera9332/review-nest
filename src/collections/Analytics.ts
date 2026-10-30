@@ -13,7 +13,11 @@ export const Analytics: CollectionConfig = {
     read: ({ req }) => {
       if (req.user?.role === 'admin') return true
       if (req.user) {
-        return true
+        return {
+          'business.owner': {
+            equals: req.user.id,
+          },
+        }
       }
       return false
     },

@@ -1,7 +1,7 @@
 import React from 'react'
 import { redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers.js'
-import { getPayload } from 'payload'
+import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { AccountView } from './AccountView'
 
@@ -25,8 +25,11 @@ export default async function AccountPage() {
   // Count businesses associated with workspace
   let businessCount = 0
   try {
+    const where: Where | undefined =
+      user.role === 'admin' ? undefined : { owner: { equals: user.id } }
     const businessesRes = await payload.count({
       collection: 'businesses',
+      where,
       overrideAccess: true,
     })
     businessCount = businessesRes.totalDocs

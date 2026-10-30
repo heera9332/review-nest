@@ -1,5 +1,7 @@
 import React from 'react'
-import { getPayload } from 'payload'
+import { redirect } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers.js'
+import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { BusinessesPageClient, BusinessItem } from './BusinessesPageClient'
 
@@ -11,13 +13,22 @@ export const metadata = {
 }
 
 export default async function BusinessesPage() {
+  const headers = await getHeaders()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
+  const { user } = await payload.auth({ headers })
+
+  if (!user) {
+    redirect('/login?redirect=/dashboard/businesses')
+  }
 
   let businesses: BusinessItem[] = []
   try {
+    const where: Where | undefined =
+      user.role === 'admin' ? undefined : { owner: { equals: user.id } }
     const res = await payload.find({
       collection: 'businesses',
+      where,
       depth: 1,
       limit: 100,
       overrideAccess: true,

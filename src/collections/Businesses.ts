@@ -10,25 +10,15 @@ export const Businesses: CollectionConfig = {
   },
 
   access: {
-    read: ({ req }) => {
+    read: ({ req }): Where | boolean => {
       if (req.user?.role === 'admin') return true
 
       if (req.user) {
-        const query: Where = {
-          or: [
-            {
-              owner: {
-                equals: req.user.id,
-              },
-            },
-            {
-              status: {
-                equals: 'active',
-              },
-            },
-          ],
+        return {
+          owner: {
+            equals: req.user.id,
+          },
         }
-        return query
       }
 
       return {

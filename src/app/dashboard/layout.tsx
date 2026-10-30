@@ -1,8 +1,9 @@
 import React from 'react'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers.js'
 import { Inter } from 'next/font/google'
-import { getPayload } from 'payload'
+import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import '@/app/(frontend)/styles.css'
 
@@ -30,11 +31,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const payload = await getPayload({ config: payloadConfig })
   const { user } = await payload.auth({ headers })
 
-  // Query vendor's businesses from database
+  if (!user) {
+    redirect('/login?redirect=/dashboard')
+  }
+
+  // Query vendor's businesses from database (strictly isolated per vendor, admin can see all)
   let businesses: { id: string; name: string; slug: string; status?: string }[] = []
   try {
+    const where: Where | undefined =
+      user.role === 'admin' ? undefined : { owner: { equals: user.id } }
     const businessesRes = await payload.find({
       collection: 'businesses',
+      where,
       depth: 0,
       limit: 100,
       overrideAccess: true,
