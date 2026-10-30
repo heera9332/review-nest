@@ -30,6 +30,7 @@ import {
   getPublicEmbedUrl,
   getPublicDisplayHost,
 } from '@/lib/site-url'
+import { BusinessQrCode } from '@/components/qr/BusinessQrCode'
 
 export type BusinessItem = BusinessFormData
 
@@ -588,83 +589,15 @@ export function BusinessesPageClient({
       )}
 
 
-      {/* QR CODE PREVIEW MODAL */}
+      {/* REAL SCANNABLE QR CODE MODAL */}
       {qrModalBusiness && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-xl border bg-background p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center gap-2">
-                <QrCode className="h-4 w-4 text-indigo-600" />
-                <h3 className="text-sm font-semibold text-foreground">QR Code Preview</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQrModalBusiness(null)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 p-6 text-center">
-              <div className="relative flex h-36 w-36 items-center justify-center rounded-xl border bg-white p-2.5 shadow-xs">
-                <div className="grid grid-cols-5 gap-1.5 w-full h-full p-1">
-                  {Array.from({ length: 25 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className={`rounded-2xs ${
-                        [0, 1, 2, 4, 5, 8, 10, 12, 14, 16, 20, 21, 23, 24].includes(i)
-                          ? 'bg-neutral-900'
-                          : 'bg-neutral-100'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-              <h4 className="mt-3 text-sm font-semibold text-foreground">{qrModalBusiness.name}</h4>
-              <p className="font-mono text-xs text-muted-foreground mt-0.5">
-                {getPublicDisplayHost()}/{qrModalBusiness.slug}
-              </p>
-              <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-                <span>{qrModalBusiness.stats?.views || 0} views</span>
-                <span>•</span>
-                <span className="text-indigo-600 font-medium">
-                  {qrModalBusiness.stats?.qrScans || 0} QR scans
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => handleCopyLink(`${qrModalBusiness.slug}?source=qr`)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted shadow-2xs transition"
-              >
-                {copiedSlug === `${qrModalBusiness.slug}?source=qr` || copiedSlug === qrModalBusiness.slug ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    <span className="text-emerald-600">Copied QR Destination URL</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Copy QR URL</span>
-                  </>
-                )}
-              </button>
-
-              <a
-                href={`${getPublicBusinessUrl(qrModalBusiness.slug)}?source=qr`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
-              >
-                <span>Open Public Page (as QR Scan)</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </div>
-        </div>
+        <BusinessQrCode
+          slug={qrModalBusiness.slug}
+          businessName={qrModalBusiness.name}
+          stats={qrModalBusiness.stats}
+          variant="modal"
+          onClose={() => setQrModalBusiness(null)}
+        />
       )}
 
       {/* EMBED CODE MODAL */}
