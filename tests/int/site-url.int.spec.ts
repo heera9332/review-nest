@@ -42,6 +42,9 @@ describe('site-url helper', () => {
     expect(getGoogleReviewDestinationUrl('ChIJN1t_tDeuEmsRUsoyG83frY4')).toBe(
       'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4'
     )
+    expect(
+      getGoogleReviewDestinationUrl('ChIJN1t_tDeuEmsRUsoyG83frY4', 'Great service!')
+    ).toContain('review=Great+service%21')
     expect(getGoogleReviewDestinationUrl('')).toBe('#')
   })
 })

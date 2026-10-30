@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useTransition } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import {
   Star,
@@ -13,9 +13,8 @@ import {
   Mail,
   Globe,
   Sparkles,
-  MessageSquare,
-  ChevronRight,
   Share2,
+  Shuffle,
 } from 'lucide-react'
 import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
 
@@ -79,7 +78,37 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
     availableLocales.length > 0 ? r.locale === selectedLocale : true,
   )
 
-  const googleDestination = getGoogleReviewDestinationUrl(business.googleReviewUrl)
+  // Index of the randomly displayed saved review
+  const [currentPromptIndex, setCurrentPromptIndex] = useState<number>(0)
+
+  // Pick one saved review at random on mount or when locale changes
+  useEffect(() => {
+    if (filteredPrompts.length > 0) {
+      const randomIdx = Math.floor(Math.random() * filteredPrompts.length)
+      setCurrentPromptIndex(randomIdx)
+      setReviewText(filteredPrompts[randomIdx].review)
+    } else {
+      setReviewText('')
+    }
+  }, [selectedLocale, filteredPrompts.length])
+
+  // Shuffle to another random review prompt
+  const handleShufflePrompt = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    if (filteredPrompts.length <= 1) return
+
+    let nextIdx = Math.floor(Math.random() * filteredPrompts.length)
+    if (nextIdx === currentPromptIndex) {
+      nextIdx = (currentPromptIndex + 1) % filteredPrompts.length
+    }
+    setCurrentPromptIndex(nextIdx)
+    setReviewText(filteredPrompts[nextIdx].review)
+  }
+
+  const currentPrompt = filteredPrompts[currentPromptIndex] || filteredPrompts[0]
 
   // Copy review text to clipboard
   const handleCopyReview = async () => {
@@ -112,32 +141,41 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
     }
   }
 
-  // Select a preset review starter
+  // Select/apply prompt text
   const handleSelectPrompt = (prompt: string) => {
     setReviewText(prompt)
   }
 
-  // Handle CTA Click: Copy review (if present) and open Google Review link
+  // Handle CTA Click: Copy review to clipboard and open Google Review link
   const handleOpenGoogle = async () => {
-    if (reviewText.trim()) {
+    const textToCopy = reviewText.trim()
+    if (textToCopy) {
       try {
-        await navigator.clipboard.writeText(reviewText.trim())
-        setRedirectNotice('Review copied to clipboard! Paste it on Google.')
+        await navigator.clipboard.writeText(textToCopy)
+        setRedirectNotice(
+          'Review text copied to clipboard! Simply paste (Ctrl+V / Cmd+V) when Google Reviews opens.',
+        )
       } catch {
-        // fallback
+        setRedirectNotice('Opening Google Reviews...')
       }
     } else {
       setRedirectNotice('Opening Google Reviews...')
     }
 
+    // Resolves Google Review destination (appends query params where supported)
+    const finalDestination = getGoogleReviewDestinationUrl(
+      business.googleReviewUrl,
+      textToCopy || undefined,
+    )
+
     // Open Google Review destination in a new window/tab
     if (typeof window !== 'undefined') {
-      window.open(googleDestination, '_blank', 'noopener,noreferrer')
+      window.open(finalDestination, '_blank', 'noopener,noreferrer')
     }
 
     setTimeout(() => {
       setRedirectNotice(null)
-    }, 4500)
+    }, 6000)
   }
 
   // Sentiment feedback label based on star rating
@@ -181,7 +219,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
         {/* Main Card Container */}
         <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xl shadow-neutral-900/5 transition">
           {/* 1. Header Banner */}
-          <div className="relative h-48 w-full overflow-hidden bg-neutral-900">
+          <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-neutral-900">
             {business.bannerUrl ? (
               <img
                 src={business.bannerUrl}
@@ -203,7 +241,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                 <button
                   type="button"
                   onClick={handleSharePage}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition hover:bg-black/60 focus:outline-none"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition hover:bg-black/60 focus:outline-none cursor-pointer"
                   title="Share review link"
                 >
                   {copiedPageLink ? (
@@ -295,7 +333,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                           onClick={() => setRating(star)}
                           onMouseEnter={() => setHoverRating(star)}
                           onMouseLeave={() => setHoverRating(null)}
-                          className="p-1 transition-transform hover:scale-110 focus:outline-none"
+                          className="p-1 transition-transform hover:scale-110 focus:outline-none cursor-pointer"
                           aria-label={`Rate ${star} stars`}
                         >
                           <Star
@@ -315,55 +353,92 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                 </div>
               )}
 
-              {/* Review Prompts / Starters */}
-              {filteredPrompts.length > 0 && (
+              {/* Single Random Saved Review Suggestion */}
+              {currentPrompt && (
                 <div className="mt-5 border-t border-neutral-200/60 pt-4">
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-700">
-                      <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                      Quick Review Starters:
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
+                      <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                      Suggested Review
+                      {filteredPrompts.length > 1 && (
+                        <span className="text-[10px] font-normal text-neutral-400">
+                          ({currentPromptIndex + 1} of {filteredPrompts.length})
+                        </span>
+                      )}
                     </span>
 
-                    {/* Locale tabs if more than 1 locale */}
-                    {availableLocales.length > 1 && (
-                      <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
-                        {availableLocales.map((loc) => (
-                          <button
-                            key={loc}
-                            type="button"
-                            onClick={() => setSelectedLocale(loc)}
-                            className={`rounded-md px-2 py-0.5 uppercase font-medium transition ${
-                              selectedLocale === loc
-                                ? 'bg-neutral-900 text-white'
-                                : 'text-neutral-500 hover:text-neutral-900'
-                            }`}
-                          >
-                            {loc}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {/* Locale tabs if more than 1 locale */}
+                      {availableLocales.length > 1 && (
+                        <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
+                          {availableLocales.map((loc) => (
+                            <button
+                              key={loc}
+                              type="button"
+                              onClick={() => setSelectedLocale(loc)}
+                              className={`rounded-md px-2 py-0.5 uppercase font-medium transition cursor-pointer ${
+                                selectedLocale === loc
+                                  ? 'bg-neutral-900 text-white'
+                                  : 'text-neutral-500 hover:text-neutral-900'
+                              }`}
+                            >
+                              {loc}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Shuffle button if more than 1 prompt */}
+                      {filteredPrompts.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={handleShufflePrompt}
+                          className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition shadow-2xs cursor-pointer"
+                          title="Show another random review suggestion"
+                        >
+                          <Shuffle className="h-3 w-3 text-indigo-600" />
+                          <span>Shuffle</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Starter Chips */}
-                  <div className="mt-2.5 space-y-2">
-                    {filteredPrompts.map((item, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleSelectPrompt(item.review)}
-                        className={`group relative flex w-full items-start justify-between rounded-lg border p-2.5 text-left text-xs transition ${
-                          reviewText === item.review
-                            ? 'border-indigo-500 bg-indigo-50/70 text-indigo-950 font-medium'
-                            : 'border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
-                        }`}
-                      >
-                        <span className="line-clamp-2 pr-3 leading-relaxed">
-                          &ldquo;{item.review}&rdquo;
-                        </span>
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-neutral-400 group-hover:text-neutral-700 group-hover:translate-x-0.5 transition" />
-                      </button>
-                    ))}
+                  {/* Single Prompt Card */}
+                  <div className="mt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPrompt(currentPrompt.review)}
+                      className={`group relative flex w-full flex-col items-start rounded-xl border p-3.5 text-left text-xs transition cursor-pointer ${
+                        reviewText === currentPrompt.review
+                          ? 'border-indigo-500 bg-indigo-50/70 text-indigo-950 font-medium shadow-2xs ring-1 ring-indigo-500/20'
+                          : 'border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
+                      }`}
+                    >
+                      <p className="line-clamp-3 leading-relaxed italic">
+                        &ldquo;{currentPrompt.review}&rdquo;
+                      </p>
+                      <div className="mt-2 flex w-full items-center justify-between text-[11px]">
+                        {reviewText === currentPrompt.review ? (
+                          <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
+                            <Check className="h-3 w-3" />
+                            Ready in your notes
+                          </span>
+                        ) : (
+                          <span className="text-neutral-400 group-hover:text-indigo-600 transition">
+                            Tap to apply suggestion
+                          </span>
+                        )}
+
+                        {filteredPrompts.length > 1 && (
+                          <span
+                            onClick={handleShufflePrompt}
+                            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-indigo-600 transition cursor-pointer"
+                          >
+                            <Shuffle className="h-2.5 w-2.5" /> Next idea
+                          </span>
+                        )}
+                      </div>
+                    </button>
                   </div>
                 </div>
               )}
@@ -378,7 +453,7 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                     <button
                       type="button"
                       onClick={handleCopyReview}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
                     >
                       {copiedReview ? (
                         <>
@@ -400,16 +475,34 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
                   rows={3}
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
-                  placeholder="Tap a starter above or write your experience here. We'll copy it for you when you proceed to Google!"
+                  placeholder="Tap the suggestion above or write your experience here. We'll copy it for you when you proceed to Google!"
                   className="w-full resize-none rounded-xl border border-neutral-200 bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
 
               {/* Toast / Notice banner when Google Review button is clicked */}
               {redirectNotice && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 animate-in fade-in">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>{redirectNotice}</span>
+                <div className="mt-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 animate-in fade-in">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                    <div className="flex-1 space-y-1">
+                      <p className="font-semibold">{redirectNotice}</p>
+                      <p className="text-[11px] text-emerald-700">
+                        Didn&apos;t open automatically?{' '}
+                        <a
+                          href={getGoogleReviewDestinationUrl(
+                            business.googleReviewUrl,
+                            reviewText.trim(),
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium underline hover:text-emerald-900"
+                        >
+                          Click here to open Google Reviews &rarr;
+                        </a>
+                      </p>
+                    </div>
+                  </div>
                 </div>
               )}
 

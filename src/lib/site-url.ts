@@ -83,15 +83,32 @@ export function getPublicEmbedUrl(slug: string): string {
 
 /**
  * Resolves a Google Review URL or Google Place ID to a valid writereview link.
+ * Note: Google's official writereview endpoint ignores prefilled review text for anti-spam compliance,
+ * but query parameters (review, text) are appended where supported or for custom redirectors.
  */
-export function getGoogleReviewDestinationUrl(urlOrPlaceId?: string): string {
+export function getGoogleReviewDestinationUrl(urlOrPlaceId?: string, reviewText?: string): string {
   if (!urlOrPlaceId) return '#'
 
   const trimmed = urlOrPlaceId.trim()
+  let baseUrl: string
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed
+    baseUrl = trimmed
+  } else {
+    // Assume it is a Google Place ID (e.g. ChIJ...)
+    baseUrl = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(trimmed)}`
   }
 
-  // Assume it is a Google Place ID (e.g. ChIJ...)
-  return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(trimmed)}`
+  if (reviewText && reviewText.trim()) {
+    try {
+      const url = new URL(baseUrl)
+      url.searchParams.set('review', reviewText.trim())
+      url.searchParams.set('text', reviewText.trim())
+      return url.toString()
+    } catch {
+      const separator = baseUrl.includes('?') ? '&' : '?'
+      return `${baseUrl}${separator}review=${encodeURIComponent(reviewText.trim())}`
+    }
+  }
+
+  return baseUrl
 }
