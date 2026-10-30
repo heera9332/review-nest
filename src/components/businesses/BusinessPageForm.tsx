@@ -30,6 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import type { BusinessFormData } from './BusinessFormModal'
+import { getPublicDisplayHost, getPublicBusinessUrl } from '@/lib/site-url'
 
 export interface BusinessPageFormProps {
   initialData?: BusinessFormData | null
@@ -133,10 +134,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
 
       if (!res.ok) {
         const errorMsg =
-          data?.errors?.[0]?.message ||
-          data?.message ||
-          data?.error ||
-          `Failed to upload ${type}.`
+          data?.errors?.[0]?.message || data?.message || data?.error || `Failed to upload ${type}.`
         throw new Error(errorMsg)
       }
 
@@ -244,9 +242,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
 
     try {
       const endpoint =
-        isEditing && initialData?.id
-          ? `/api/businesses/${initialData.id}`
-          : '/api/businesses'
+        isEditing && initialData?.id ? `/api/businesses/${initialData.id}` : '/api/businesses'
       const method = isEditing && initialData?.id ? 'PATCH' : 'POST'
 
       const res = await fetch(endpoint, {
@@ -286,7 +282,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
   }
 
   return (
-    <div className="flex-1 space-y-6 p-4 md:p-8 pt-6 max-w-7xl mx-auto">
+    <div className="">
       {/* Top Navigation & Actions Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-5">
         <div className="space-y-1">
@@ -424,7 +420,9 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   <span className="text-[10px] text-muted-foreground font-normal">Public Link</span>
                 </label>
                 <div className="flex items-center rounded-md border border-input bg-muted/30 px-3">
-                  <span className="text-xs text-muted-foreground font-mono">reviewnest.com/</span>
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {getPublicDisplayHost()}/
+                  </span>
                   <input
                     type="text"
                     required
@@ -492,7 +490,9 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-foreground flex items-center justify-between">
                     <span>Business Logo</span>
-                    <span className="text-[10px] text-muted-foreground font-normal">1:1 Square</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">
+                      1:1 Square
+                    </span>
                   </label>
 
                   <div className="flex items-center gap-4 rounded-lg border border-dashed bg-muted/20 p-4">
@@ -555,7 +555,9 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-foreground flex items-center justify-between">
                     <span>Cover Banner</span>
-                    <span className="text-[10px] text-muted-foreground font-normal">Header Cover</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">
+                      Header Cover
+                    </span>
                   </label>
 
                   <div className="relative rounded-lg border border-dashed bg-muted/20 p-3 flex flex-col justify-between min-h-[96px] overflow-hidden">
@@ -626,7 +628,8 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   className="text-xs font-mono"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Customers are redirected to this link when they click &quot;Continue to Google Reviews&quot;.
+                  Customers are redirected to this link when they click &quot;Continue to Google
+                  Reviews&quot;.
                 </p>
               </div>
 
@@ -983,7 +986,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   Public Page Destination
                 </span>
                 <p className="font-mono text-[11px] text-foreground truncate">
-                  https://reviewnest.com/{slug || 'my-business'}
+                  {getPublicBusinessUrl(slug || 'my-business')}
                 </p>
               </div>
 

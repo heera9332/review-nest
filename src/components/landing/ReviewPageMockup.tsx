@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Sparkles,
 } from 'lucide-react'
+import { getPublicDisplayHost } from '@/lib/site-url'
 
 export function ReviewPageMockup() {
   const [rating, setRating] = useState(5)
@@ -37,7 +38,7 @@ export function ReviewPageMockup() {
           {/* URL bar */}
           <div className="flex w-64 items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-mono text-neutral-500">
             <Lock className="h-3 w-3 text-emerald-600" />
-            <span className="truncate">reviewnest.com/apex-physio</span>
+            <span className="truncate">{getPublicDisplayHost()}/apex-physio</span>
           </div>
 
           {/* Right spacer / icon */}

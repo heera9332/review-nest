@@ -82,7 +82,8 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
   // Validation helpers
   const isLengthValid = newPassword.length >= 6
   const isMatchValid = newPassword.length > 0 && newPassword === confirmPassword
-  const isDifferentFromCurrent = currentPassword.length > 0 && newPassword.length > 0 && currentPassword !== newPassword
+  const isDifferentFromCurrent =
+    currentPassword.length > 0 && newPassword.length > 0 && currentPassword !== newPassword
 
   const handleCopyId = () => {
     navigator.clipboard.writeText(user.id)
@@ -199,10 +200,7 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
 
       if (!res.ok) {
         const errorMsg =
-          data?.errors?.[0]?.message ||
-          data?.message ||
-          data?.error ||
-          'Failed to update profile.'
+          data?.errors?.[0]?.message || data?.message || data?.error || 'Failed to update profile.'
         throw new Error(errorMsg)
       }
 
@@ -217,7 +215,7 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-4 md:p-8 pt-6 max-w-6xl mx-auto">
+    <div className="flex-1 space-y-6 max-w-7xl mx-auto">
       {/* Top Page Header */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between border-b pb-5">
         <div>
@@ -271,9 +269,7 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
                 </Avatar>
               </div>
 
-              <CardTitle className="text-lg font-semibold text-foreground">
-                {displayName}
-              </CardTitle>
+              <CardTitle className="text-lg font-semibold text-foreground">{displayName}</CardTitle>
               <CardDescription className="text-xs text-muted-foreground truncate">
                 {user.email}
               </CardDescription>
@@ -418,7 +414,9 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
                       className="text-xs font-semibold text-foreground flex items-center justify-between"
                     >
                       <span>Current Password</span>
-                      <span className="text-[11px] font-normal text-muted-foreground">Required</span>
+                      <span className="text-[11px] font-normal text-muted-foreground">
+                        Required
+                      </span>
                     </label>
                     <div className="relative">
                       <Input
@@ -496,7 +494,9 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
                           )}
                           <span
                             className={
-                              isLengthValid ? 'text-emerald-700 font-medium' : 'text-muted-foreground'
+                              isLengthValid
+                                ? 'text-emerald-700 font-medium'
+                                : 'text-muted-foreground'
                             }
                           >
                             At least 6 characters
@@ -585,7 +585,9 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
                     </Button>
                     <Button
                       type="submit"
-                      disabled={passwordLoading || !currentPassword || !newPassword || !confirmPassword}
+                      disabled={
+                        passwordLoading || !currentPassword || !newPassword || !confirmPassword
+                      }
                       className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4"
                     >
                       {passwordLoading ? (
@@ -672,7 +674,8 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
                       className="bg-muted text-muted-foreground text-xs cursor-not-allowed"
                     />
                     <p className="text-[11px] text-muted-foreground">
-                      Your primary email address is used for authentication and account notifications.
+                      Your primary email address is used for authentication and account
+                      notifications.
                     </p>
                   </div>
 

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { getPublicDisplayHost } from '@/lib/site-url'
 
 export interface BusinessFormData {
   id?: string
@@ -448,7 +449,7 @@ export function BusinessFormModal({
                     </span>
                   </label>
                   <div className="flex items-center rounded-md border border-input bg-muted/30 px-3">
-                    <span className="text-xs text-muted-foreground font-mono">reviewnest.com/</span>
+                    <span className="text-xs text-muted-foreground font-mono">{getPublicDisplayHost()}/</span>
                     <input
                       type="text"
                       required

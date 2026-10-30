@@ -25,6 +25,11 @@ import {
   Filter,
 } from 'lucide-react'
 import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
+import {
+  getPublicBusinessUrl,
+  getPublicEmbedUrl,
+  getPublicDisplayHost,
+} from '@/lib/site-url'
 
 export type BusinessItem = BusinessFormData
 
@@ -64,14 +69,14 @@ export function BusinessesPageClient({
       e.preventDefault()
       e.stopPropagation()
     }
-    navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
+    navigator.clipboard?.writeText?.(getPublicBusinessUrl(slug))
     setCopiedSlug(slug)
     setTimeout(() => setCopiedSlug(null), 2000)
   }
 
   const handleCopyEmbed = () => {
     if (!embedModalBusiness) return
-    const snippet = `<iframe src="https://reviewnest.com/embed/${embedModalBusiness.slug}" width="100%" height="480" frameborder="0" style="border:0; border-radius:12px; overflow:hidden;"></iframe>`
+    const snippet = `<iframe src="${getPublicEmbedUrl(embedModalBusiness.slug)}" width="100%" height="480" frameborder="0" style="border:0; border-radius:12px; overflow:hidden;"></iframe>`
     navigator.clipboard?.writeText?.(snippet)
     setEmbedCopied(true)
     setTimeout(() => setEmbedCopied(false), 2000)
@@ -328,7 +333,7 @@ export function BusinessesPageClient({
                     </button>
                   </div>
                   <p className="mt-1 font-mono text-[11px] text-foreground truncate">
-                    reviewnest.com/{b.slug}
+                    {getPublicDisplayHost()}/{b.slug}
                   </p>
                 </div>
 
@@ -352,7 +357,7 @@ export function BusinessesPageClient({
               {/* Bottom Actions Bar */}
               <div className="mt-5 grid grid-cols-4 gap-1.5 pt-3 border-t">
                 <a
-                  href={`https://reviewnest.com/${b.slug}`}
+                  href={getPublicBusinessUrl(b.slug)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-1 rounded-md border bg-background py-1.5 text-[11px] font-medium text-foreground hover:bg-muted transition"
@@ -455,7 +460,7 @@ export function BusinessesPageClient({
                     <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
                       <span className="rounded bg-muted px-1.5 py-0.5">/{b.slug}</span>
                       <a
-                        href={`https://reviewnest.com/${b.slug}`}
+                        href={getPublicBusinessUrl(b.slug)}
                         target="_blank"
                         rel="noreferrer"
                         title="Visit review page"
@@ -561,7 +566,7 @@ export function BusinessesPageClient({
               </div>
               <h4 className="mt-3 text-sm font-semibold text-foreground">{qrModalBusiness.name}</h4>
               <p className="font-mono text-xs text-muted-foreground mt-0.5">
-                reviewnest.com/{qrModalBusiness.slug}
+                {getPublicDisplayHost()}/{qrModalBusiness.slug}
               </p>
             </div>
 
@@ -585,7 +590,7 @@ export function BusinessesPageClient({
               </button>
 
               <a
-                href={`https://reviewnest.com/${qrModalBusiness.slug}`}
+                href={getPublicBusinessUrl(qrModalBusiness.slug)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
@@ -622,7 +627,7 @@ export function BusinessesPageClient({
             </p>
 
             <div className="mt-3 rounded-lg border bg-muted/60 p-3 font-mono text-[11px] text-muted-foreground break-all">
-              {`<iframe src="https://reviewnest.com/embed/${embedModalBusiness.slug}" width="100%" height="480" frameborder="0" style="border:0; border-radius:12px; overflow:hidden;"></iframe>`}
+              {`<iframe src="${getPublicEmbedUrl(embedModalBusiness.slug)}" width="100%" height="480" frameborder="0" style="border:0; border-radius:12px; overflow:hidden;"></iframe>`}
             </div>
 
             <div className="mt-4 flex items-center justify-end gap-2">

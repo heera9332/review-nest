@@ -17,13 +17,14 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import { SAMPLE_BUSINESSES, BusinessItem } from './data'
+import { getPublicBusinessUrl } from '@/lib/site-url'
 
 export function ProductPreview() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
 
   const handleCopy = (id: string, slug: string) => {
-    navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
+    navigator.clipboard?.writeText?.(getPublicBusinessUrl(slug))
     setCopiedId(id)
     setTimeout(() => {
       setCopiedId(null)
@@ -201,7 +202,7 @@ export function ProductPreview() {
                       <div className="flex items-center gap-2 font-mono text-[11px] text-neutral-600">
                         <span className="rounded bg-neutral-100 px-1.5 py-0.5">/{item.slug}</span>
                         <a
-                          href={`https://reviewnest.com/${item.slug}`}
+                          href={getPublicBusinessUrl(item.slug)}
                           target="_blank"
                           rel="noreferrer"
                           className="text-neutral-400 hover:text-indigo-600"

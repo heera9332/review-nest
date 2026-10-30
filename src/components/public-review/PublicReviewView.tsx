@@ -1,0 +1,514 @@
+'use client'
+
+import React, { useState, useTransition } from 'react'
+import Link from 'next/link'
+import {
+  Star,
+  CheckCircle2,
+  Copy,
+  Check,
+  ExternalLink,
+  MapPin,
+  Phone,
+  Mail,
+  Globe,
+  Sparkles,
+  MessageSquare,
+  ChevronRight,
+  Share2,
+} from 'lucide-react'
+import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
+
+export interface PublicBusinessData {
+  id: string
+  name: string
+  slug: string
+  category?: string | null
+  description?: string | null
+  status?: string | null
+  email?: string | null
+  phone?: string | null
+  website?: string | null
+  address?: {
+    street?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    country?: string | null
+  } | null
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  googleReviewUrl: string
+  settings?: {
+    primaryColor?: string | null
+    showRatingStars?: boolean | null
+    showDescription?: boolean | null
+  } | null
+  savedReviews?: Array<{
+    locale: string
+    review: string
+    id?: string | null
+  }> | null
+}
+
+interface PublicReviewViewProps {
+  business: PublicBusinessData
+  isEmbed?: boolean
+}
+
+export function PublicReviewView({ business, isEmbed = false }: PublicReviewViewProps) {
+  const primaryColor = business.settings?.primaryColor || '#1a73e8'
+  const showRatingStars = business.settings?.showRatingStars !== false
+  const showDescription = business.settings?.showDescription !== false
+
+  const [rating, setRating] = useState(5)
+  const [hoverRating, setHoverRating] = useState<number | null>(null)
+  const [reviewText, setReviewText] = useState('')
+  const [copiedReview, setCopiedReview] = useState(false)
+  const [copiedPageLink, setCopiedPageLink] = useState(false)
+  const [redirectNotice, setRedirectNotice] = useState<string | null>(null)
+
+  // Locales for saved review templates
+  const allSavedReviews = business.savedReviews || []
+  const availableLocales = Array.from(new Set(allSavedReviews.map((r) => r.locale).filter(Boolean)))
+  const [selectedLocale, setSelectedLocale] = useState<string>(
+    availableLocales.length > 0 ? availableLocales[0] : 'en'
+  )
+
+  const filteredPrompts = allSavedReviews.filter((r) =>
+    availableLocales.length > 0 ? r.locale === selectedLocale : true
+  )
+
+  const googleDestination = getGoogleReviewDestinationUrl(business.googleReviewUrl)
+
+  // Copy review text to clipboard
+  const handleCopyReview = async () => {
+    if (!reviewText.trim()) return
+    try {
+      await navigator.clipboard.writeText(reviewText.trim())
+      setCopiedReview(true)
+      setTimeout(() => setCopiedReview(false), 2500)
+    } catch {
+      // ignore clipboard error
+    }
+  }
+
+  // Copy page URL to share
+  const handleSharePage = async () => {
+    const url = getPublicBusinessUrl(business.slug)
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: `Review ${business.name}`,
+          url,
+        })
+      } else {
+        await navigator.clipboard.writeText(url)
+        setCopiedPageLink(true)
+        setTimeout(() => setCopiedPageLink(false), 2000)
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Select a preset review starter
+  const handleSelectPrompt = (prompt: string) => {
+    setReviewText(prompt)
+  }
+
+  // Handle CTA Click: Copy review (if present) and open Google Review link
+  const handleOpenGoogle = async () => {
+    if (reviewText.trim()) {
+      try {
+        await navigator.clipboard.writeText(reviewText.trim())
+        setRedirectNotice('Review copied to clipboard! Paste it on Google.')
+      } catch {
+        // fallback
+      }
+    } else {
+      setRedirectNotice('Opening Google Reviews...')
+    }
+
+    // Open Google Review destination in a new window/tab
+    if (typeof window !== 'undefined') {
+      window.open(googleDestination, '_blank', 'noopener,noreferrer')
+    }
+
+    setTimeout(() => {
+      setRedirectNotice(null)
+    }, 4500)
+  }
+
+  // Sentiment feedback label based on star rating
+  const getRatingLabel = (stars: number) => {
+    switch (stars) {
+      case 5:
+        return 'Outstanding! Loved every moment ⭐'
+      case 4:
+        return 'Great experience! ⭐'
+      case 3:
+        return 'Good service'
+      case 2:
+        return 'Could be improved'
+      case 1:
+        return 'Disappointing experience'
+      default:
+        return ''
+    }
+  }
+
+  // Address line construction
+  const formattedAddress = [
+    business.address?.street,
+    business.address?.city,
+    business.address?.state,
+    business.address?.postalCode,
+    business.address?.country,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+  return (
+    <div
+      className={`w-full ${
+        isEmbed
+          ? 'p-0 max-w-full'
+          : 'min-h-screen bg-gradient-to-b from-neutral-50 via-white to-neutral-50/50 py-6 sm:py-12 px-4'
+      }`}
+    >
+      <div className="mx-auto w-full max-w-lg">
+        {/* Main Card Container */}
+        <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xl shadow-neutral-900/5 transition">
+          {/* 1. Header Banner */}
+          <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-neutral-900">
+            {business.bannerUrl ? (
+              <img
+                src={business.bannerUrl}
+                alt={`${business.name} banner`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div
+                className="h-full w-full"
+                style={{
+                  background: `linear-gradient(135deg, ${primaryColor} 0%, #1e1b4b 100%)`,
+                }}
+              />
+            )}
+
+            {/* Top action pills: Share */}
+            {!isEmbed && (
+              <div className="absolute right-3 top-3 z-10">
+                <button
+                  type="button"
+                  onClick={handleSharePage}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition hover:bg-black/60 focus:outline-none"
+                  title="Share review link"
+                >
+                  {copiedPageLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Link Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>Share</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Business Profile Header */}
+          <div className="relative px-6 pb-6 pt-0 text-center">
+            {/* Business Logo Avatar */}
+            <div className="relative -mt-12 mb-3 inline-block">
+              {business.logoUrl ? (
+                <img
+                  src={business.logoUrl}
+                  alt={`${business.name} logo`}
+                  className="h-22 w-22 rounded-2xl border-4 border-white object-cover shadow-md bg-white"
+                />
+              ) : (
+                <div
+                  className="flex h-22 w-22 items-center justify-center rounded-2xl border-4 border-white text-2xl font-bold text-white shadow-md"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {business.name.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </div>
+
+            {/* Business Name & Verification */}
+            <div className="flex items-center justify-center gap-1.5">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">
+                {business.name}
+              </h1>
+              <span title="Verified Review Page" className="inline-flex items-center">
+                <CheckCircle2
+                  className="h-5 w-5 shrink-0"
+                  style={{ color: primaryColor }}
+                />
+              </span>
+            </div>
+
+            {/* Category badge */}
+            {business.category && (
+              <div className="mt-1.5 flex justify-center">
+                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600 capitalize">
+                  {business.category.replace(/-/g, ' ')}
+                </span>
+              </div>
+            )}
+
+            {/* Description */}
+            {showDescription && business.description && (
+              <p className="mx-auto mt-2.5 max-w-md text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                {business.description}
+              </p>
+            )}
+
+            {/* Location pill */}
+            {formattedAddress && (
+              <div className="mt-3 flex items-center justify-center gap-1 text-xs text-neutral-500">
+                <MapPin className="h-3.5 w-3.5 text-neutral-400" />
+                <span className="truncate max-w-xs">{formattedAddress}</span>
+              </div>
+            )}
+
+            {/* 3. Interactive Review Form */}
+            <div className="mt-6 rounded-xl border border-neutral-100 bg-neutral-50/60 p-4 sm:p-5 text-left">
+              {/* Star Rating Section */}
+              {showRatingStars && (
+                <div className="text-center">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                    How was your experience?
+                  </p>
+                  <div className="mt-2.5 flex items-center justify-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const activeRating = hoverRating !== null ? hoverRating : rating
+                      const isFilled = star <= activeRating
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setRating(star)}
+                          onMouseEnter={() => setHoverRating(star)}
+                          onMouseLeave={() => setHoverRating(null)}
+                          className="p-1 transition-transform hover:scale-110 focus:outline-none"
+                          aria-label={`Rate ${star} stars`}
+                        >
+                          <Star
+                            className={`h-7 w-7 transition-colors ${
+                              isFilled
+                                ? 'fill-amber-400 text-amber-400 drop-shadow-2xs'
+                                : 'fill-neutral-200 text-neutral-300'
+                            }`}
+                          />
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="mt-1 text-xs font-medium text-amber-600">
+                    {getRatingLabel(hoverRating !== null ? hoverRating : rating)}
+                  </p>
+                </div>
+              )}
+
+              {/* Review Prompts / Starters */}
+              {filteredPrompts.length > 0 && (
+                <div className="mt-5 border-t border-neutral-200/60 pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-700">
+                      <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                      Quick Review Starters:
+                    </span>
+
+                    {/* Locale tabs if more than 1 locale */}
+                    {availableLocales.length > 1 && (
+                      <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
+                        {availableLocales.map((loc) => (
+                          <button
+                            key={loc}
+                            type="button"
+                            onClick={() => setSelectedLocale(loc)}
+                            className={`rounded-md px-2 py-0.5 uppercase font-medium transition ${
+                              selectedLocale === loc
+                                ? 'bg-neutral-900 text-white'
+                                : 'text-neutral-500 hover:text-neutral-900'
+                            }`}
+                          >
+                            {loc}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Starter Chips */}
+                  <div className="mt-2.5 space-y-2">
+                    {filteredPrompts.map((item, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleSelectPrompt(item.review)}
+                        className={`group relative flex w-full items-start justify-between rounded-lg border p-2.5 text-left text-xs transition ${
+                          reviewText === item.review
+                            ? 'border-indigo-500 bg-indigo-50/70 text-indigo-950 font-medium'
+                            : 'border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
+                        }`}
+                      >
+                        <span className="line-clamp-2 pr-3 leading-relaxed">
+                          &ldquo;{item.review}&rdquo;
+                        </span>
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-neutral-400 group-hover:text-neutral-700 group-hover:translate-x-0.5 transition" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Editable Review Textarea */}
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="customer-review" className="text-xs font-medium text-neutral-700">
+                    Your Review Notes (Optional):
+                  </label>
+                  {reviewText && (
+                    <button
+                      type="button"
+                      onClick={handleCopyReview}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
+                    >
+                      {copiedReview ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" />
+                          <span className="text-emerald-600">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Copy Text</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                <textarea
+                  id="customer-review"
+                  rows={3}
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder="Tap a starter above or write your experience here. We'll copy it for you when you proceed to Google!"
+                  className="w-full resize-none rounded-xl border border-neutral-200 bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+
+              {/* Toast / Notice banner when Google Review button is clicked */}
+              {redirectNotice && (
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 animate-in fade-in">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{redirectNotice}</span>
+                </div>
+              )}
+
+              {/* Primary CTA: Continue to Google Reviews */}
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={handleOpenGoogle}
+                  className="group relative flex w-full items-center justify-center gap-2.5 rounded-xl py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:opacity-95 active:scale-[0.99] cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {/* Official Google G Logo */}
+                  <svg className="h-4 w-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+                    <path
+                      fill="#4285F4"
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                    />
+                  </svg>
+                  <span>Review Us on Google</span>
+                  <ExternalLink className="h-4 w-4 opacity-80 group-hover:opacity-100 transition" />
+                </button>
+
+                <p className="mt-2 text-center text-[11px] text-neutral-400">
+                  Directly opens Google Business Review in a new tab.
+                </p>
+              </div>
+            </div>
+
+            {/* 4. Business Contact Info Strip */}
+            {(business.phone || business.email || business.website) && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3 pt-4 border-t border-neutral-100 text-xs text-neutral-600">
+                {business.phone && (
+                  <a
+                    href={`tel:${business.phone}`}
+                    className="inline-flex items-center gap-1 hover:text-neutral-900 transition"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>{business.phone}</span>
+                  </a>
+                )}
+
+                {business.email && (
+                  <a
+                    href={`mailto:${business.email}`}
+                    className="inline-flex items-center gap-1 hover:text-neutral-900 transition"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>{business.email}</span>
+                  </a>
+                )}
+
+                {business.website && (
+                  <a
+                    href={
+                      business.website.startsWith('http')
+                        ? business.website
+                        : `https://${business.website}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-neutral-900 transition"
+                  >
+                    <Globe className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>Website</span>
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 5. Footer Branding */}
+        {!isEmbed && (
+          <footer className="mt-6 text-center text-xs text-neutral-400">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 transition hover:text-neutral-600"
+            >
+              <span>Powered by</span>
+              <span className="font-semibold text-neutral-700">ReviewNest</span>
+            </Link>
+          </footer>
+        )}
+      </div>
+    </div>
+  )
+}

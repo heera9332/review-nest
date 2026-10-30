@@ -28,6 +28,7 @@ import {
   Check,
   Plus,
 } from "lucide-react"
+import { getPublicBusinessUrl } from "@/lib/site-url"
 
 export interface SidebarBusinessItem {
   id: string
@@ -47,7 +48,7 @@ export function NavBusinesses({
   const handleCopy = (slug: string, e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
+    navigator.clipboard?.writeText?.(getPublicBusinessUrl(slug))
     setCopiedSlug(slug)
     setTimeout(() => setCopiedSlug(null), 2000)
   }
@@ -121,7 +122,7 @@ export function NavBusinesses({
                   <DropdownMenuItem
                     render={
                       <a
-                        href={`https://reviewnest.com/${business.slug}`}
+                        href={getPublicBusinessUrl(business.slug)}
                         target="_blank"
                         rel="noreferrer"
                       />

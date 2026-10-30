@@ -19,6 +19,11 @@ import {
 } from 'lucide-react'
 
 import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
+import {
+  getPublicBusinessUrl,
+  getPublicEmbedUrl,
+  getPublicDisplayHost,
+} from '@/lib/site-url'
 
 export type BusinessItem = BusinessFormData
 
@@ -38,14 +43,14 @@ export function DashboardClientView({
 
   const handleCopyLink = (id?: string, slug?: string) => {
     if (!id || !slug) return
-    navigator.clipboard?.writeText?.(`https://reviewnest.com/${slug}`)
+    navigator.clipboard?.writeText?.(getPublicBusinessUrl(slug))
     setCopiedId(id)
     setTimeout(() => setCopiedId(null), 2000)
   }
 
   const handleCopyEmbed = () => {
     if (!selectedEmbedBusiness) return
-    const snippet = `<iframe src="https://reviewnest.com/embed/${selectedEmbedBusiness.slug}" width="100%" height="480" frameborder="0" style="border:0; border-radius:12px; overflow:hidden;"></iframe>`
+    const snippet = `<iframe src="${getPublicEmbedUrl(selectedEmbedBusiness.slug)}" width="100%" height="480" frameborder="0"></iframe>`
     navigator.clipboard?.writeText?.(snippet)
     setEmbedCopied(true)
     setTimeout(() => setEmbedCopied(false), 2000)
@@ -260,7 +265,7 @@ export function DashboardClientView({
                         <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
                           <span className="rounded bg-muted px-1.5 py-0.5">/{b.slug}</span>
                           <a
-                            href={`https://reviewnest.com/${b.slug}`}
+                            href={getPublicBusinessUrl(b.slug)}
                             target="_blank"
                             rel="noreferrer"
                             title="Open public review page"
@@ -359,7 +364,7 @@ export function DashboardClientView({
                 </p>
 
                 <div className="mt-3.5 rounded-lg border bg-muted/60 p-3 font-mono text-[11px] text-muted-foreground break-all">
-                  {`<iframe src="https://reviewnest.com/embed/${selectedEmbedBusiness.slug}" width="100%" height="480" frameborder="0"></iframe>`}
+                  {`<iframe src="${getPublicEmbedUrl(selectedEmbedBusiness.slug)}" width="100%" height="480" frameborder="0"></iframe>`}
                 </div>
 
                 <button
@@ -415,7 +420,7 @@ export function DashboardClientView({
                 </div>
 
                 <a
-                  href={`https://reviewnest.com/${selectedEmbedBusiness.slug}`}
+                  href={getPublicBusinessUrl(selectedEmbedBusiness.slug)}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"

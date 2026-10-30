@@ -10,11 +10,7 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { UserNav } from '@/components/user-nav'
 import { DashboardBreadcrumb } from '@/components/dashboard-breadcrumb'
 import { Separator } from '@/components/ui/separator'
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from '@/components/ui/sidebar'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ExternalLink } from 'lucide-react'
 
@@ -88,7 +84,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
                     user={
                       user
                         ? {
-                            name: (user as { name?: string | null }).name || user.email?.split('@')[0],
+                            name:
+                              (user as { name?: string | null }).name || user.email?.split('@')[0],
                             email: user.email,
                           }
                         : null
@@ -98,7 +95,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </header>
 
               {/* Main Content Area */}
-              <div className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8">
+              <div className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
                 {children}
               </div>
             </SidebarInset>
