@@ -35,18 +35,37 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect('/login?redirect=/dashboard')
   }
 
-  // Query vendor's businesses from database (strictly isolated per vendor, admin can see all)
+  // Query vendor's businesses for sidebar: count total and load only the top recent items
   let businesses: { id: string; name: string; slug: string; status?: string }[] = []
+  let totalCount = 0
+
   try {
     const where: Where | undefined =
       user.role === 'admin' ? undefined : { owner: { equals: user.id } }
-    const businessesRes = await payload.find({
-      collection: 'businesses',
-      where,
-      depth: 0,
-      limit: 100,
-      overrideAccess: true,
-    })
+
+    const [countRes, businessesRes] = await Promise.all([
+      payload.count({
+        collection: 'businesses',
+        where,
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'businesses',
+        where,
+        depth: 0,
+        limit: 8,
+        sort: '-updatedAt',
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          status: true,
+        },
+        overrideAccess: true,
+      }),
+    ])
+
+    totalCount = countRes.totalDocs
     businesses = businessesRes.docs.map((b) => ({
       id: String(b.id),
       name: b.name,
@@ -62,8 +81,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <body className="min-h-screen bg-background text-foreground antialiased selection:bg-indigo-600 selection:text-white">
         <TooltipProvider>
           <SidebarProvider>
-            {/* Sidebar with Businesses and without bottom profile */}
-            <AppSidebar businesses={businesses} />
+            {/* Sidebar with Businesses and total count indicator */}
+            <AppSidebar businesses={businesses} totalBusinessesCount={totalCount} />
 
             <SidebarInset>
               {/* Sticky Dashboard Header */}
@@ -74,7 +93,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                   <DashboardBreadcrumb />
                 </div>
 
-                {/* Right Top Header Actions: View Landing + Vendor Profile (Payload Admin link removed) */}
+                {/* Right Top Header Actions: View Landing + Vendor Profile */}
                 <div className="flex items-center gap-3">
                   <Link
                     href="/"

@@ -27,6 +27,7 @@ import {
   Copy,
   Check,
   Plus,
+  ArrowRight,
 } from "lucide-react"
 import { getPublicBusinessUrl } from "@/lib/site-url"
 
@@ -39,8 +40,10 @@ export interface SidebarBusinessItem {
 
 export function NavBusinesses({
   businesses = [],
+  totalCount,
 }: {
   businesses: SidebarBusinessItem[]
+  totalCount?: number
 }) {
   const { isMobile } = useSidebar()
   const [copiedSlug, setCopiedSlug] = React.useState<string | null>(null)
@@ -53,12 +56,14 @@ export function NavBusinesses({
     setTimeout(() => setCopiedSlug(null), 2000)
   }
 
+  const displayCount = totalCount !== undefined ? totalCount : businesses.length
+
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between px-2">
         <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
           <Link href="/dashboard/businesses" className="hover:text-foreground transition">
-            Businesses ({businesses.length})
+            Businesses ({displayCount})
           </Link>
         </SidebarGroupLabel>
         <SidebarGroupAction
@@ -84,84 +89,98 @@ export function NavBusinesses({
             </SidebarMenuButton>
           </SidebarMenuItem>
         ) : (
-          businesses.map((business) => (
-            <SidebarMenuItem key={business.id}>
-              <SidebarMenuButton
-                render={<Link href={`/dashboard/businesses?business=${business.slug}`} />}
-                tooltip={business.name}
-              >
-                <Building2 className="h-4 w-4 text-indigo-600" />
-                <span className="truncate">{business.name}</span>
-                {business.status && (
-                  <span
-                    className={`ml-auto h-1.5 w-1.5 rounded-full ${
-                      business.status === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'
-                    }`}
-                  />
-                )}
-              </SidebarMenuButton>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <SidebarMenuAction
-                      showOnHover
-                      className="aria-expanded:bg-muted"
-                      title="Business options"
+          <>
+            {businesses.map((business) => (
+              <SidebarMenuItem key={business.id}>
+                <SidebarMenuButton
+                  render={<Link href={`/dashboard/businesses?business=${business.slug}`} />}
+                  tooltip={business.name}
+                >
+                  <Building2 className="h-4 w-4 text-indigo-600" />
+                  <span className="truncate">{business.name}</span>
+                  {business.status && (
+                    <span
+                      className={`ml-auto h-1.5 w-1.5 rounded-full ${
+                        business.status === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'
+                      }`}
                     />
-                  }
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                  <span className="sr-only">More</span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  className="w-48"
-                  side={isMobile ? "bottom" : "right"}
-                  align={isMobile ? "end" : "start"}
-                >
-                  <DropdownMenuItem
+                  )}
+                </SidebarMenuButton>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger
                     render={
-                      <a
-                        href={getPublicBusinessUrl(business.slug)}
-                        target="_blank"
-                        rel="noreferrer"
+                      <SidebarMenuAction
+                        showOnHover
+                        className="aria-expanded:bg-muted"
+                        title="Business options"
                       />
                     }
                   >
-                    <ExternalLink className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span>View Review Page</span>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem
-                    onClick={(e) => handleCopy(business.slug, e)}
+                    <MoreHorizontal className="h-3.5 w-3.5" />
+                    <span className="sr-only">More</span>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    className="w-48"
+                    side={isMobile ? "bottom" : "right"}
+                    align={isMobile ? "end" : "start"}
                   >
-                    {copiedSlug === business.slug ? (
-                      <>
-                        <Check className="mr-2 h-4 w-4 text-emerald-600" />
-                        <span className="text-emerald-600 font-medium">Copied Link</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="mr-2 h-4 w-4 text-muted-foreground" />
-                        <span>Copy Public Link</span>
-                      </>
-                    )}
-                  </DropdownMenuItem>
+                    <DropdownMenuItem
+                      render={
+                        <a
+                          href={getPublicBusinessUrl(business.slug)}
+                          target="_blank"
+                          rel="noreferrer"
+                        />
+                      }
+                    >
+                      <ExternalLink className="mr-2 h-4 w-4 text-muted-foreground" />
+                      <span>View Review Page</span>
+                    </DropdownMenuItem>
 
-                  <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={(e) => handleCopy(business.slug, e)}
+                    >
+                      {copiedSlug === business.slug ? (
+                        <>
+                          <Check className="mr-2 h-4 w-4 text-emerald-600" />
+                          <span className="text-emerald-600 font-medium">Copied Link</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="mr-2 h-4 w-4 text-muted-foreground" />
+                          <span>Copy Public Link</span>
+                        </>
+                      )}
+                    </DropdownMenuItem>
 
-                  <DropdownMenuItem
-                    render={
-                      <Link href={`/dashboard/businesses?edit=${business.id}`} />
-                    }
-                  >
-                    <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span>Edit Details</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </SidebarMenuItem>
-          ))
+                    <DropdownMenuSeparator />
+
+                    <DropdownMenuItem
+                      render={
+                        <Link href={`/dashboard/businesses?edit=${business.id}`} />
+                      }
+                    >
+                      <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" />
+                      <span>Edit Details</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </SidebarMenuItem>
+            ))}
+
+            {displayCount > businesses.length && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/dashboard/businesses" />}
+                  className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                >
+                  <span className="truncate">View all {displayCount} profiles</span>
+                  <ArrowRight className="ml-auto h-3.5 w-3.5 text-indigo-600" />
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+          </>
         )}
       </SidebarMenu>
     </SidebarGroup>

@@ -10,9 +10,14 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarRail } from '@/component
 
 export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   businesses?: SidebarBusinessItem[]
+  totalBusinessesCount?: number
 }
 
-export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
+export function AppSidebar({
+  businesses = [],
+  totalBusinessesCount,
+  ...props
+}: AppSidebarProps) {
   // Navigation for vendor users linking directly to pages
   const navMain = [
     {
@@ -51,7 +56,7 @@ export function AppSidebar({ businesses = [], ...props }: AppSidebarProps) {
         <NavMain items={navMain} />
 
         {/* Dynamic Businesses List & Add Action */}
-        <NavBusinesses businesses={businesses} />
+        <NavBusinesses businesses={businesses} totalCount={totalBusinessesCount} />
       </SidebarContent>
 
       <SidebarRail />

@@ -4,10 +4,15 @@ import { headers as getHeaders } from 'next/headers.js'
 import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { DashboardClientView, BusinessItem } from './DashboardClientView'
+import type { PaginationInfo } from '@/components/ui/pagination-controls'
 
 export const dynamic = 'force-dynamic'
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
   const headers = await getHeaders()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
@@ -17,18 +22,119 @@ export default async function DashboardPage() {
     redirect('/login?redirect=/dashboard')
   }
 
-  let businesses: BusinessItem[] = []
+  const resolvedParams = searchParams ? await searchParams : {}
+  const page = Math.max(1, parseInt(String(resolvedParams.page || '1'), 10) || 1)
+  const limit = Math.max(1, Math.min(50, parseInt(String(resolvedParams.limit || '5'), 10) || 5))
+  const searchQuery =
+    typeof resolvedParams.q === 'string'
+      ? resolvedParams.q.trim()
+      : typeof resolvedParams.search === 'string'
+      ? resolvedParams.search.trim()
+      : ''
+  const statusFilter =
+    typeof resolvedParams.status === 'string'
+      ? resolvedParams.status.toLowerCase()
+      : 'all'
+
+  // Ownership condition: isolated to current vendor unless admin
+  const ownerCondition: Where | undefined =
+    user.role === 'admin' ? undefined : { owner: { equals: user.id } }
+
+  // 1. Lightweight overview query for top KPI cards across all vendor's businesses
+  let totalBusinesses = 0
+  let activeCount = 0
+  let googleConnectedCount = 0
+  let totalViews = 0
+  let totalGoogleClicks = 0
+  let totalQrScans = 0
+
   try {
-    const where: Where | undefined =
-      user.role === 'admin' ? undefined : { owner: { equals: user.id } }
+    const allStatsRes = await payload.find({
+      collection: 'businesses',
+      where: ownerCondition,
+      depth: 0,
+      limit: 1000,
+      pagination: false,
+      select: {
+        stats: true,
+        status: true,
+        googleReviewUrl: true,
+      },
+      overrideAccess: true,
+    })
+
+    const allDocs = allStatsRes.docs
+    totalBusinesses = allDocs.length
+    activeCount = allDocs.filter((b) => b.status === 'active').length
+    googleConnectedCount = allDocs.filter((b) => Boolean(b.googleReviewUrl)).length
+    totalViews = allDocs.reduce((acc, b) => acc + (b.stats?.views || 0), 0)
+    totalGoogleClicks = allDocs.reduce((acc, b) => acc + (b.stats?.googleClicks || 0), 0)
+    totalQrScans = allDocs.reduce((acc, b) => acc + (b.stats?.qrScans || 0), 0)
+  } catch (err) {
+    console.error('Failed to query overview stats in DashboardPage:', err)
+  }
+
+  const avgConversionRate =
+    totalViews > 0 ? Math.round((totalGoogleClicks / totalViews) * 100) : 0
+
+  // 2. Query only the requested page of businesses (do not load complete results at a time)
+  const filterConditions: Where[] = []
+  if (ownerCondition) {
+    filterConditions.push(ownerCondition)
+  }
+
+  if (searchQuery) {
+    filterConditions.push({
+      or: [
+        { name: { contains: searchQuery } },
+        { slug: { contains: searchQuery } },
+        { category: { contains: searchQuery } },
+      ],
+    })
+  }
+
+  if (statusFilter === 'active') {
+    filterConditions.push({ status: { equals: 'active' } })
+  } else if (statusFilter === 'inactive') {
+    filterConditions.push({ status: { not_equals: 'active' } })
+  }
+
+  const where: Where | undefined =
+    filterConditions.length === 0
+      ? undefined
+      : filterConditions.length === 1
+      ? filterConditions[0]
+      : { and: filterConditions }
+
+  let businesses: BusinessItem[] = []
+  let pagination: PaginationInfo = {
+    page,
+    limit,
+    totalDocs: 0,
+    totalPages: 1,
+    hasPrevPage: false,
+    hasNextPage: false,
+  }
+
+  try {
     const res = await payload.find({
       collection: 'businesses',
       where,
       depth: 1,
-      limit: 100,
+      limit,
+      page,
       overrideAccess: true,
       sort: '-createdAt',
     })
+
+    pagination = {
+      page: res.page || page,
+      limit: res.limit || limit,
+      totalDocs: res.totalDocs,
+      totalPages: Math.max(1, res.totalPages),
+      hasPrevPage: res.hasPrevPage,
+      hasNextPage: res.hasNextPage,
+    }
 
     businesses = res.docs.map((doc) => {
       let logoUrl: string | undefined
@@ -69,8 +175,24 @@ export default async function DashboardPage() {
       }
     })
   } catch (err) {
-    console.error('Failed to fetch businesses in DashboardPage:', err)
+    console.error('Failed to fetch paginated businesses in DashboardPage:', err)
   }
 
-  return <DashboardClientView initialBusinesses={businesses} />
+  return (
+    <DashboardClientView
+      initialBusinesses={businesses}
+      pagination={pagination}
+      stats={{
+        totalViews,
+        totalGoogleClicks,
+        totalQrScans,
+        totalBusinesses,
+        activeCount,
+        googleConnectedCount,
+        avgConversionRate,
+      }}
+      initialSearchQuery={searchQuery}
+      initialStatusFilter={statusFilter}
+    />
+  )
 }
