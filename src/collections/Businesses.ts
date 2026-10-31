@@ -5,7 +5,7 @@ export const Businesses: CollectionConfig = {
 
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'owner', 'status', 'updatedAt'],
+    defaultColumns: ['name', 'owner', 'status', 'isVerified', 'updatedAt'],
     group: 'Platform',
   },
 
@@ -21,10 +21,20 @@ export const Businesses: CollectionConfig = {
         }
       }
 
+      // Public / guest visitors can only view verified and active businesses
       return {
-        status: {
-          equals: 'active',
-        },
+        and: [
+          {
+            status: {
+              equals: 'active',
+            },
+          },
+          {
+            isVerified: {
+              equals: true,
+            },
+          },
+        ],
       }
     },
 
@@ -60,9 +70,19 @@ export const Businesses: CollectionConfig = {
       ({ req, data, operation }) => {
         if (operation === 'create' && req.user) {
           if (!data?.owner || req.user.role !== 'admin') {
-            return {
+            data = {
               ...data,
               owner: req.user.id,
+            }
+          }
+        }
+
+        // Verification security: non-admins cannot set isVerified on create
+        if (req.user && req.user.role !== 'admin') {
+          if (operation === 'create') {
+            data = {
+              ...data,
+              isVerified: false,
             }
           }
         }
@@ -74,6 +94,15 @@ export const Businesses: CollectionConfig = {
         if (operation === 'create' && req.user) {
           if (!data?.owner || req.user.role !== 'admin') {
             data.owner = req.user.id
+          }
+        }
+
+        // Verification security: non-admins cannot modify isVerified
+        if (req.user && req.user.role !== 'admin') {
+          if (operation === 'create') {
+            data.isVerified = false
+          } else if (operation === 'update') {
+            delete data.isVerified
           }
         }
         return data
@@ -173,11 +202,18 @@ export const Businesses: CollectionConfig = {
       ],
     },
     {
-      name: 'isVarified',
+      name: 'isVerified',
       type: 'checkbox',
+      label: 'Verified Business',
       defaultValue: false,
+      access: {
+        create: ({ req: { user } }) => user?.role === 'admin',
+        update: ({ req: { user } }) => user?.role === 'admin',
+      },
       admin: {
         position: 'sidebar',
+        description:
+          'Only administrators can verify businesses. Only verified businesses are displayed on public pages.',
       },
     },
     {

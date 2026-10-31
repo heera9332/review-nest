@@ -614,9 +614,48 @@ export async function AnalyticsDashboardWidget(props: {
                             fontWeight: '600',
                             color: 'var(--theme-text, #0f172a)',
                             textDecoration: 'none',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
                           }}
                         >
-                          {b.name}
+                          <span>{b.name}</span>
+                          {b.isVerified ? (
+                            <span
+                              title="Verified by Admin"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '2px',
+                                fontSize: '10px',
+                                fontWeight: '600',
+                                color: '#1d4ed8',
+                                background: '#dbeafe',
+                                padding: '1px 6px',
+                                borderRadius: '4px',
+                              }}
+                            >
+                              <ShieldCheck style={{ width: '11px', height: '11px' }} />
+                              Verified
+                            </span>
+                          ) : (
+                            <span
+                              title="Pending Admin Verification"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '2px',
+                                fontSize: '10px',
+                                fontWeight: '600',
+                                color: '#b45309',
+                                background: '#fef3c7',
+                                padding: '1px 6px',
+                                borderRadius: '4px',
+                              }}
+                            >
+                              Pending
+                            </span>
+                          )}
                         </Link>
                         <div
                           style={{

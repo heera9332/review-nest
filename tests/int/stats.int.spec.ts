@@ -27,6 +27,7 @@ describe('Business Stats & Internal Tracking', () => {
         owner: userId,
         googleReviewUrl: 'https://g.page/r/test',
         status: 'active',
+        isVerified: true,
         stats: {
           views: 0,
           googleClicks: 0,

@@ -22,5 +22,11 @@ export default async function NewBusinessPage() {
     redirect('/login?redirect=/dashboard/businesses/new')
   }
 
-  return <BusinessPageForm initialData={null} isEditing={false} />
+  return (
+    <BusinessPageForm
+      initialData={null}
+      isEditing={false}
+      isAdmin={user.role === 'admin'}
+    />
+  )
 }

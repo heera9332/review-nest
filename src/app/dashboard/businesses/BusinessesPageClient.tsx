@@ -23,6 +23,8 @@ import {
   Loader2,
   RotateCcw,
   MoreHorizontal,
+  ShieldCheck,
+  Clock,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -53,6 +55,7 @@ export interface BusinessesPageClientProps {
   pagination?: PaginationInfo
   stats?: BusinessesOverviewStats
   categories?: string[]
+  isAdmin?: boolean
   initialSearchQuery?: string
   initialStatusFilter?: string
   initialCategoryFilter?: string
@@ -79,6 +82,7 @@ export function BusinessesPageClient({
     avgConversionRate: 0,
   },
   categories = [],
+  isAdmin = false,
   initialSearchQuery = '',
   initialStatusFilter = 'all',
   initialCategoryFilter = 'All',
@@ -92,6 +96,36 @@ export function BusinessesPageClient({
   const [viewMode, setViewMode] = useState<'grid' | 'table'>(initialViewMode)
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
+  const [businesses, setBusinesses] = useState<BusinessItem[]>(initialBusinesses)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setBusinesses(initialBusinesses)
+  }, [initialBusinesses])
+
+  const handleToggleVerification = async (business: BusinessItem) => {
+    if (!business.id) return
+    setTogglingId(business.id)
+    try {
+      const newStatus = !business.isVerified
+      const res = await fetch(`/api/businesses/${business.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isVerified: newStatus }),
+      })
+      if (!res.ok) {
+        throw new Error('Failed to update verification status')
+      }
+      setBusinesses((prev) =>
+        prev.map((b) => (b.id === business.id ? { ...b, isVerified: newStatus } : b)),
+      )
+      router.refresh()
+    } catch (err) {
+      console.error('Failed to toggle verification:', err)
+    } finally {
+      setTogglingId(null)
+    }
+  }
 
   // Modals state (QR code and Embed modal)
   const [qrModalBusiness, setQrModalBusiness] = useState<BusinessItem | null>(null)
@@ -413,7 +447,7 @@ export function BusinessesPageClient({
             Create Your First Business
           </Link>
         </div>
-      ) : initialBusinesses.length === 0 ? (
+      ) : businesses.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border bg-card p-8 text-center text-xs text-muted-foreground shadow-xs space-y-3">
           <p>No businesses match your current search or filter criteria.</p>
           <button
@@ -431,7 +465,7 @@ export function BusinessesPageClient({
           <div
             className={`grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}
           >
-            {initialBusinesses.map((b) => (
+            {businesses.map((b) => (
               <div
                 key={b.id}
                 className="group flex flex-col justify-between rounded-xl border bg-card p-5 shadow-xs transition hover:border-border/80 hover:shadow-sm"
@@ -453,17 +487,31 @@ export function BusinessesPageClient({
                       </div>
                     </div>
 
-                    {b.status === 'active' ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Active
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border">
-                        <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-                        Inactive
-                      </span>
-                    )}
+                    <div className="flex flex-col items-end gap-1.5">
+                      {b.status === 'active' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Active
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border">
+                          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+                          Inactive
+                        </span>
+                      )}
+
+                      {b.isVerified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                          <CheckCircle2 className="h-3 w-3 text-blue-600" />
+                          Verified
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                          <Clock className="h-3 w-3 text-amber-600" />
+                          Pending
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Slug link display */}
@@ -562,6 +610,27 @@ export function BusinessesPageClient({
                     <Edit2 className="h-3 w-3 text-muted-foreground" />
                     <span>Edit</span>
                   </Link>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={togglingId === b.id}
+                      onClick={() => handleToggleVerification(b)}
+                      className={`inline-flex items-center justify-center gap-1 rounded-md border py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                        b.isVerified
+                          ? 'bg-blue-50/50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                          : 'bg-amber-50/50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                      }`}
+                      title={b.isVerified ? 'Click to revoke verification' : 'Click to verify business'}
+                    >
+                      {togglingId === b.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <ShieldCheck className="h-3 w-3" />
+                      )}
+                      <span>{b.isVerified ? 'Verified' : 'Verify'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -595,6 +664,9 @@ export function BusinessesPageClient({
                     Status
                   </th>
                   <th scope="col" className="px-3 py-3">
+                    Verification
+                  </th>
+                  <th scope="col" className="px-3 py-3">
                     Review Page URL
                   </th>
                   <th scope="col" className="hidden sm:table-cell px-3 py-3">
@@ -609,7 +681,7 @@ export function BusinessesPageClient({
                 </tr>
               </thead>
               <tbody className="divide-y text-xs">
-                {initialBusinesses.map((b) => (
+                {businesses.map((b) => (
                   <tr key={b.id} className="hover:bg-muted/30 transition-colors">
                     <td className="py-3.5 pl-4 pr-3 sm:pl-6">
                       <div className="flex items-center gap-3">
@@ -640,6 +712,20 @@ export function BusinessesPageClient({
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground border">
                           <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
                           Inactive
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      {b.isVerified ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 border border-blue-200">
+                          <CheckCircle2 className="h-3 w-3 text-blue-600" />
+                          Verified
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
+                          <Clock className="h-3 w-3 text-amber-600" />
+                          Pending
                         </span>
                       )}
                     </td>
@@ -752,6 +838,24 @@ export function BusinessesPageClient({
                               <Code2 className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
                               <span>Embed Snippet</span>
                             </DropdownMenuItem>
+
+                            {isAdmin && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  disabled={togglingId === b.id}
+                                  onClick={() => handleToggleVerification(b)}
+                                  className={b.isVerified ? 'text-amber-700' : 'text-blue-700 font-medium'}
+                                >
+                                  {togglingId === b.id ? (
+                                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <ShieldCheck className="mr-2 h-3.5 w-3.5" />
+                                  )}
+                                  <span>{b.isVerified ? 'Revoke Verification' : 'Verify Business'}</span>
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>

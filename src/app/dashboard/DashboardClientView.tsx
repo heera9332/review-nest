@@ -23,6 +23,8 @@ import {
   Loader2,
   RotateCcw,
   MoreHorizontal,
+  ShieldCheck,
+  Clock,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -52,6 +54,7 @@ export interface DashboardClientViewProps {
   initialBusinesses?: BusinessItem[]
   pagination?: PaginationInfo
   stats?: DashboardStats
+  isAdmin?: boolean
   initialSearchQuery?: string
   initialStatusFilter?: string
 }
@@ -75,6 +78,7 @@ export function DashboardClientView({
     googleConnectedCount: 0,
     avgConversionRate: 0,
   },
+  isAdmin = false,
   initialSearchQuery = '',
   initialStatusFilter = 'all',
 }: DashboardClientViewProps) {
@@ -85,6 +89,37 @@ export function DashboardClientView({
 
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [businesses, setBusinesses] = useState<BusinessItem[]>(initialBusinesses)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setBusinesses(initialBusinesses)
+  }, [initialBusinesses])
+
+  const handleToggleVerification = async (business: BusinessItem) => {
+    if (!business.id) return
+    setTogglingId(business.id)
+    try {
+      const newStatus = !business.isVerified
+      const res = await fetch(`/api/businesses/${business.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isVerified: newStatus }),
+      })
+      if (!res.ok) {
+        throw new Error('Failed to update verification status')
+      }
+      setBusinesses((prev) =>
+        prev.map((b) => (b.id === business.id ? { ...b, isVerified: newStatus } : b)),
+      )
+      router.refresh()
+    } catch (err) {
+      console.error('Failed to toggle verification:', err)
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
   const [selectedEmbedBusiness, setSelectedEmbedBusiness] = useState<BusinessItem | null>(
     initialBusinesses[0] || null,
   )
@@ -382,7 +417,7 @@ export function DashboardClientView({
                   Create Business
                 </Link>
               </div>
-            ) : initialBusinesses.length === 0 ? (
+            ) : businesses.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-10 text-center text-xs text-muted-foreground space-y-3">
                 <p>No businesses match your current search or filter query.</p>
                 <button
@@ -400,7 +435,7 @@ export function DashboardClientView({
                 <div
                   className={`md:hidden divide-y divide-border transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}
                 >
-                  {initialBusinesses.map((b) => (
+                  {businesses.map((b) => (
                     <div
                       key={b.id}
                       onClick={() => setSelectedEmbedBusiness(b)}
@@ -421,17 +456,31 @@ export function DashboardClientView({
                           </div>
                         </div>
 
-                        {b.status === 'active' ? (
-                          <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            Active
-                          </span>
-                        ) : (
-                          <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border">
-                            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-                            Inactive
-                          </span>
-                        )}
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          {b.status === 'active' ? (
+                            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              Active
+                            </span>
+                          ) : (
+                            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border">
+                              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+                              Inactive
+                            </span>
+                          )}
+
+                          {b.isVerified ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                              <CheckCircle2 className="h-3 w-3 text-blue-600" />
+                              Verified
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                              <Clock className="h-3 w-3 text-amber-600" />
+                              Pending
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Slug & Links */}
@@ -548,6 +597,9 @@ export function DashboardClientView({
                           Status
                         </th>
                         <th scope="col" className="px-3 py-3">
+                          Verification
+                        </th>
+                        <th scope="col" className="px-3 py-3">
                           Review Page URL
                         </th>
                         <th scope="col" className="hidden sm:table-cell px-3 py-3">
@@ -562,7 +614,7 @@ export function DashboardClientView({
                       </tr>
                     </thead>
                     <tbody className="divide-y text-xs">
-                      {initialBusinesses.map((b) => (
+                      {businesses.map((b) => (
                         <tr
                           key={b.id}
                           onClick={() => setSelectedEmbedBusiness(b)}
@@ -596,6 +648,21 @@ export function DashboardClientView({
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground border">
                                 <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
                                 Inactive
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Verification */}
+                          <td className="px-3 py-3.5">
+                            {b.isVerified ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 border border-blue-200">
+                                <CheckCircle2 className="h-3 w-3 text-blue-600" />
+                                Verified
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
+                                <Clock className="h-3 w-3 text-amber-600" />
+                                Pending
                               </span>
                             )}
                           </td>
@@ -717,6 +784,24 @@ export function DashboardClientView({
                                     <Code2 className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
                                     <span>Embed Snippet</span>
                                   </DropdownMenuItem>
+
+                                  {isAdmin && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        disabled={togglingId === b.id}
+                                        onClick={() => handleToggleVerification(b)}
+                                        className={b.isVerified ? 'text-amber-700' : 'text-blue-700 font-medium'}
+                                      >
+                                        {togglingId === b.id ? (
+                                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                        ) : (
+                                          <ShieldCheck className="mr-2 h-3.5 w-3.5" />
+                                        )}
+                                        <span>{b.isVerified ? 'Revoke Verification' : 'Verify Business'}</span>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </div>

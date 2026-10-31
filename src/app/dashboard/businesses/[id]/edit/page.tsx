@@ -80,6 +80,7 @@ export default async function EditBusinessPage({
     slug: businessDoc.slug,
     category: businessDoc.category || undefined,
     status: businessDoc.status || 'active',
+    isVerified: Boolean(businessDoc.isVerified),
     description: businessDoc.description || undefined,
     email: businessDoc.email || undefined,
     phone: businessDoc.phone || undefined,
@@ -95,5 +96,11 @@ export default async function EditBusinessPage({
     updatedAt: businessDoc.updatedAt,
   }
 
-  return <BusinessPageForm initialData={initialData} isEditing={true} />
+  return (
+    <BusinessPageForm
+      initialData={initialData}
+      isEditing={true}
+      isAdmin={user.role === 'admin'}
+    />
+  )
 }

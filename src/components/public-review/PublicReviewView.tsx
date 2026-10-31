@@ -23,6 +23,7 @@ export interface PublicBusinessData {
   id: string
   name: string
   slug: string
+  isVerified?: boolean | null
   category?: string | null
   description?: string | null
   status?: string | null
@@ -54,9 +55,14 @@ export interface PublicBusinessData {
 interface PublicReviewViewProps {
   business: PublicBusinessData
   isEmbed?: boolean
+  isPreview?: boolean
 }
 
-export function PublicReviewView({ business, isEmbed = false }: PublicReviewViewProps) {
+export function PublicReviewView({
+  business,
+  isEmbed = false,
+  isPreview = false,
+}: PublicReviewViewProps) {
   const primaryColor = business.settings?.primaryColor || '#1a73e8'
   const showRatingStars = business.settings?.showRatingStars !== false
   const showDescription = business.settings?.showDescription !== false
@@ -268,6 +274,21 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
           : 'min-h-screen bg-gradient-to-b from-neutral-50 via-white to-neutral-50/50 py-4 sm:py-12 px-3 sm:px-4'
       }`}
     >
+      {/* Pending verification preview banner */}
+      {isPreview && (
+        <div className="mx-auto mb-6 max-w-xl rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-xs">
+          <div className="flex items-start gap-3">
+            <span className="shrink-0 rounded-md bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+              Preview Mode
+            </span>
+            <p className="text-xs sm:text-sm leading-relaxed">
+              This business is currently <strong>pending admin verification</strong>. Only you and
+              administrators can preview this page. Once verified by an admin, it will be
+              publicly visible.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="mx-auto w-full max-w-lg">
         {/* Main Card Container */}
         <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xl shadow-neutral-900/5 transition">
@@ -338,9 +359,11 @@ export function PublicReviewView({ business, isEmbed = false }: PublicReviewView
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">
                 {business.name}
               </h1>
-              <span title="Verified Review Page" className="inline-flex items-center">
-                <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: primaryColor }} />
-              </span>
+              {business.isVerified && (
+                <span title="Verified Business" className="inline-flex items-center">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: primaryColor }} />
+                </span>
+              )}
             </div>
 
             {/* Category badge */}

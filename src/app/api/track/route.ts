@@ -48,6 +48,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Business not found' }, { status: 404 })
     }
 
+    if (!business.isVerified) {
+      return NextResponse.json({ error: 'Business is pending verification' }, { status: 403 })
+    }
+
     // Current business stats
     const currentStats = business.stats || {
       views: 0,

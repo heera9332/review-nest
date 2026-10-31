@@ -209,6 +209,7 @@ export default async function BusinessesPage({
         category: doc.category || undefined,
         slug: doc.slug,
         status: doc.status || 'active',
+        isVerified: Boolean(doc.isVerified),
         description: doc.description || undefined,
         email: doc.email || undefined,
         phone: doc.phone || undefined,
@@ -238,6 +239,7 @@ export default async function BusinessesPage({
     <BusinessesPageClient
       initialBusinesses={businesses}
       pagination={pagination}
+      isAdmin={user.role === 'admin'}
       stats={{
         totalViews,
         totalGoogleClicks,

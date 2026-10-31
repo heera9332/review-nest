@@ -14,6 +14,8 @@ import {
   Palette,
   Star,
   ExternalLink,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,6 +28,7 @@ export interface BusinessFormData {
   category?: string | null
   description?: string | null
   status: string
+  isVerified?: boolean
   email?: string | null
   phone?: string | null
   website?: string | null
@@ -65,6 +68,7 @@ export interface BusinessFormModalProps {
   onClose: () => void
   onSaved: (business: BusinessFormData) => void
   initialData?: BusinessFormData | null
+  isAdmin?: boolean
 }
 
 const CATEGORIES = [
@@ -82,6 +86,7 @@ export function BusinessFormModal({
   onClose,
   onSaved,
   initialData,
+  isAdmin = false,
 }: BusinessFormModalProps) {
   const [activeTab, setActiveTab] = useState<'general' | 'review' | 'contact' | 'prompts'>(
     'general',
@@ -95,6 +100,7 @@ export function BusinessFormModal({
   const [category, setCategory] = useState('other')
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState('active')
+  const [isVerified, setIsVerified] = useState(false)
 
   // Review & Branding
   const [googleReviewUrl, setGoogleReviewUrl] = useState('')
@@ -127,6 +133,7 @@ export function BusinessFormModal({
       setCategory(initialData.category || 'other')
       setDescription(initialData.description || '')
       setStatus(initialData.status || 'active')
+      setIsVerified(Boolean(initialData.isVerified))
 
       setGoogleReviewUrl(initialData.googleReviewUrl || '')
       setPrimaryColor(initialData.settings?.primaryColor || '#1a73e8')
@@ -160,6 +167,7 @@ export function BusinessFormModal({
       setCategory('other')
       setDescription('')
       setStatus('active')
+      setIsVerified(false)
 
       setGoogleReviewUrl('')
       setPrimaryColor('#1a73e8')
@@ -242,6 +250,7 @@ export function BusinessFormModal({
       category,
       description: description.trim(),
       status,
+      ...(isAdmin ? { isVerified } : {}),
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
       website: website.trim() || undefined,
@@ -291,6 +300,7 @@ export function BusinessFormModal({
         category: data.doc.category,
         description: data.doc.description,
         status: data.doc.status,
+        isVerified: data.doc.isVerified,
         email: data.doc.email,
         phone: data.doc.phone,
         website: data.doc.website,
@@ -494,6 +504,45 @@ export function BusinessFormModal({
                     <option value="inactive">Inactive (Temporarily unpublished)</option>
                     <option value="suspended">Suspended</option>
                   </select>
+                </div>
+
+                {/* Verification Status */}
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        Verification Status
+                        {isVerified ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                            <CheckCircle2 className="h-3 w-3 text-blue-600" />
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                            <Clock className="h-3 w-3 text-amber-600" />
+                            Pending Verification
+                          </span>
+                        )}
+                      </span>
+                      <p className="text-[11px] text-muted-foreground">
+                        {isAdmin
+                          ? 'Admin verification: only verified businesses are displayed on public pages.'
+                          : 'Verification can only be done by admin. Only verified businesses appear publicly.'}
+                      </p>
+                    </div>
+
+                    {isAdmin && (
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
+                        <input
+                          type="checkbox"
+                          checked={isVerified}
+                          onChange={(e) => setIsVerified(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                      </label>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     })
 
     const business = res.docs[0]
-    if (!business) {
+    if (!business || !business.isVerified || (business.status && business.status !== 'active')) {
       return {
         title: 'Review Widget — ReviewNest',
       }
@@ -83,6 +83,17 @@ export default async function EmbedBusinessPage({ params }: PageProps) {
     )
   }
 
+  // Only verified businesses are shown in the public embed widget
+  if (!businessDoc.isVerified) {
+    return (
+      <div className="flex h-full min-h-[300px] flex-col items-center justify-center p-4 text-center">
+        <p className="text-xs text-neutral-500 font-medium">
+          This review widget is currently pending admin verification.
+        </p>
+      </div>
+    )
+  }
+
   let logoUrl: string | undefined
   if (businessDoc.logo && typeof businessDoc.logo === 'object' && 'url' in businessDoc.logo) {
     logoUrl = (businessDoc.logo as { url?: string }).url || undefined
@@ -97,6 +108,7 @@ export default async function EmbedBusinessPage({ params }: PageProps) {
     id: String(businessDoc.id),
     name: businessDoc.name,
     slug: businessDoc.slug,
+    isVerified: Boolean(businessDoc.isVerified),
     category: businessDoc.category || undefined,
     description: businessDoc.description || undefined,
     status: businessDoc.status || 'active',

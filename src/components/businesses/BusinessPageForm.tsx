@@ -17,6 +17,7 @@ import {
   Star,
   ExternalLink,
   CheckCircle2,
+  Clock,
   Check,
   Eye,
   Store,
@@ -35,6 +36,7 @@ import { getPublicDisplayHost, getPublicBusinessUrl } from '@/lib/site-url'
 export interface BusinessPageFormProps {
   initialData?: BusinessFormData | null
   isEditing?: boolean
+  isAdmin?: boolean
 }
 
 const CATEGORIES = [
@@ -47,7 +49,11 @@ const CATEGORIES = [
   { label: 'Other', value: 'other' },
 ]
 
-export function BusinessPageForm({ initialData, isEditing = false }: BusinessPageFormProps) {
+export function BusinessPageForm({
+  initialData,
+  isEditing = false,
+  isAdmin = false,
+}: BusinessPageFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,6 +65,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
   const [category, setCategory] = useState(initialData?.category || 'other')
   const [description, setDescription] = useState(initialData?.description || '')
   const [status, setStatus] = useState(initialData?.status || 'active')
+  const [isVerified, setIsVerified] = useState(Boolean(initialData?.isVerified))
 
   // 2. Review Destination & Custom Branding
   const [googleReviewUrl, setGoogleReviewUrl] = useState(initialData?.googleReviewUrl || '')
@@ -219,6 +226,7 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
       category,
       description: description.trim(),
       status,
+      ...(isAdmin ? { isVerified } : {}),
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
       website: website.trim() || undefined,
@@ -461,6 +469,45 @@ export function BusinessPageForm({ initialData, isEditing = false }: BusinessPag
                   <option value="inactive">Inactive (Temporarily unpublished)</option>
                   <option value="suspended">Suspended</option>
                 </select>
+              </div>
+
+              {/* Verification Section */}
+              <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      Business Verification
+                      {isVerified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                          <CheckCircle2 className="h-3 w-3 text-blue-600" />
+                          Verified
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                          <Clock className="h-3 w-3 text-amber-600" />
+                          Pending Verification
+                        </span>
+                      )}
+                    </span>
+                    <p className="text-[11px] text-muted-foreground">
+                      {isAdmin
+                        ? 'Admin control: Toggle verification to make this business page visible to the public.'
+                        : 'Verification can only be done by admin. Only verified businesses are displayed on public pages.'}
+                    </p>
+                  </div>
+
+                  {isAdmin && (
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
+                      <input
+                        type="checkbox"
+                        checked={isVerified}
+                        onChange={(e) => setIsVerified(e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
