@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     businesses: Business;
     analytics: Analytics;
+    'review-imports': ReviewImport;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +83,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     businesses: BusinessesSelect<false> | BusinessesSelect<true>;
     analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
+    'review-imports': ReviewImportsSelect<false> | ReviewImportsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -211,7 +213,7 @@ export interface Business {
   };
   savedReviews?:
     | {
-        locale: 'en' | 'hi';
+        locale: 'en' | 'hi' | 'gu' | 'mr' | 'bn' | 'ta' | 'te' | 'kn' | 'pa' | 'ml' | 'es' | 'fr' | 'de' | 'ar';
         review: string;
         id?: string | null;
       }[]
@@ -238,6 +240,31 @@ export interface Analytics {
   locale?: string | null;
   userAgent?: string | null;
   referrer?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-imports".
+ */
+export interface ReviewImport {
+  id: string;
+  business: string | Business;
+  vendor: string | User;
+  format: 'json' | 'csv';
+  totalSubmitted: number;
+  importedCount: number;
+  failedCount: number;
+  duplicateCount: number;
+  failedRecords?:
+    | {
+        row?: number | null;
+        locale?: string | null;
+        review?: string | null;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -280,6 +307,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'analytics';
         value: string | Analytics;
+      } | null)
+    | ({
+        relationTo: 'review-imports';
+        value: string | ReviewImport;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -433,6 +464,30 @@ export interface AnalyticsSelect<T extends boolean = true> {
   locale?: T;
   userAgent?: T;
   referrer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-imports_select".
+ */
+export interface ReviewImportsSelect<T extends boolean = true> {
+  business?: T;
+  vendor?: T;
+  format?: T;
+  totalSubmitted?: T;
+  importedCount?: T;
+  failedCount?: T;
+  duplicateCount?: T;
+  failedRecords?:
+    | T
+    | {
+        row?: T;
+        locale?: T;
+        review?: T;
+        reason?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { LayoutDashboard, Building2, UserCog, Store } from 'lucide-react'
+import { LayoutDashboard, Building2, UserCog, Store, Layers } from 'lucide-react'
 
 import { NavMain } from '@/components/nav-main'
 import { NavBusinesses, SidebarBusinessItem } from '@/components/nav-businesses'
@@ -29,6 +29,11 @@ export function AppSidebar({
       title: 'Businesses',
       url: '/dashboard/businesses',
       icon: <Building2 className="size-4" />,
+    },
+    {
+      title: 'Bulk Reviews',
+      url: '/dashboard/bulk-reviews',
+      icon: <Layers className="size-4" />,
     },
     {
       title: 'My Account',

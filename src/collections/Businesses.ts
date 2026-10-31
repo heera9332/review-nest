@@ -1,4 +1,5 @@
 import { slugField, type CollectionConfig, type Where } from 'payload'
+import { SUPPORTED_LANGUAGES } from '@/lib/languages'
 
 export const Businesses: CollectionConfig = {
   slug: 'businesses',
@@ -246,16 +247,10 @@ export const Businesses: CollectionConfig = {
           type: 'select',
           required: true,
           defaultValue: 'en',
-          options: [
-            {
-              label: 'English',
-              value: 'en',
-            },
-            {
-              label: 'Hindi',
-              value: 'hi',
-            },
-          ],
+          options: SUPPORTED_LANGUAGES.map((l) => ({
+            label: l.nativeName ? `${l.label} (${l.nativeName})` : l.label,
+            value: l.code,
+          })),
         },
         {
           name: 'review',

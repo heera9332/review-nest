@@ -10,6 +10,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Businesses } from './collections/Businesses'
 import { Analytics } from './collections/Analytics'
+import { ReviewImports } from './collections/ReviewImports'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -46,7 +47,7 @@ export default buildConfig({
       beforeDashboard: ['./components/admin/AnalyticsDashboardWidget#AnalyticsDashboardWidget'],
     },
   },
-  collections: [Users, Media, Businesses, Analytics],
+  collections: [Users, Media, Businesses, Analytics, ReviewImports],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
