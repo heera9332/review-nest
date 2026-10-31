@@ -25,6 +25,12 @@ import {
   Mail,
   Upload,
   Image as ImageIcon,
+  Layers,
+  Download,
+  FileSpreadsheet,
+  FileCode,
+  Search,
+  X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,6 +38,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator'
 import type { BusinessFormData } from './BusinessFormModal'
 import { getPublicDisplayHost, getPublicBusinessUrl } from '@/lib/site-url'
+import { SUPPORTED_LANGUAGES, getLanguageLabel } from '@/lib/languages'
+import { downloadFile } from '@/lib/bulk-reviews'
+import { BulkReviewModal } from './BulkReviewModal'
 
 export interface BusinessPageFormProps {
   initialData?: BusinessFormData | null
@@ -104,7 +113,7 @@ export function BusinessPageForm({
   const [bannerUrl, setBannerUrl] = useState<string | null>(initialData?.bannerUrl || null)
   const [bannerUploading, setBannerUploading] = useState(false)
 
-  // 5. Saved Reviews
+  // 5. Saved Reviews & Bulk Import State
   const [savedReviews, setSavedReviews] = useState<Array<{ locale: string; review: string }>>(
     Array.isArray(initialData?.savedReviews) && initialData.savedReviews.length > 0
       ? initialData.savedReviews.map((r) => ({ locale: r.locale, review: r.review }))
@@ -115,6 +124,11 @@ export function BusinessPageForm({
           },
         ],
   )
+  const [showBulkModal, setShowBulkModal] = useState(false)
+  const [bulkSaveNotice, setBulkSaveNotice] = useState<string | null>(null)
+  const [reviewSearchQuery, setReviewSearchQuery] = useState('')
+  const [reviewsPage, setReviewsPage] = useState(1)
+  const reviewsPerPage = 8
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -184,21 +198,90 @@ export function BusinessPageForm({
   }
 
   const handleAddPrompt = () => {
-    setSavedReviews([...savedReviews, { locale: 'en', review: '' }])
+    const updated = [...savedReviews, { locale: 'en', review: '' }]
+    setSavedReviews(updated)
+    setReviewsPage(Math.ceil(updated.length / reviewsPerPage) || 1)
   }
 
   const handleRemovePrompt = (idx: number) => {
-    setSavedReviews(savedReviews.filter((_, i) => i !== idx))
+    const updated = savedReviews.filter((_, i) => i !== idx)
+    setSavedReviews(updated)
+    const maxPage = Math.ceil(updated.length / reviewsPerPage) || 1
+    if (reviewsPage > maxPage) {
+      setReviewsPage(maxPage)
+    }
   }
 
   const handleUpdatePrompt = (idx: number, field: 'locale' | 'review', value: string) => {
     const updated = [...savedReviews]
-    if (field === 'locale') {
-      updated[idx].locale = value
-    } else {
-      updated[idx].review = value
+    if (idx >= 0 && idx < updated.length) {
+      if (field === 'locale') {
+        updated[idx].locale = value
+      } else {
+        updated[idx].review = value
+      }
+      setSavedReviews(updated)
     }
-    setSavedReviews(updated)
+  }
+
+  const handleApplyBulkReviews = (
+    newReviews: Array<{ locale: string; review: string }>,
+    mode: 'append' | 'replace',
+  ) => {
+    if (mode === 'replace') {
+      setSavedReviews(newReviews)
+      setReviewsPage(1)
+      setBulkSaveNotice(
+        `Replaced with ${newReviews.length} bulk reviews! Remember to click "${isEditing ? 'Save Changes' : 'Create Business Page'}" to save all profile settings.`,
+      )
+    } else {
+      const existingKeys = new Set(
+        savedReviews.map((r) => `${r.locale.toLowerCase()}::${r.review.trim().toLowerCase()}`),
+      )
+      const uniqueNew = newReviews.filter(
+        (r) => !existingKeys.has(`${r.locale.toLowerCase()}::${r.review.trim().toLowerCase()}`),
+      )
+      const merged = [...savedReviews, ...uniqueNew]
+      setSavedReviews(merged)
+      setReviewsPage(Math.ceil(merged.length / reviewsPerPage) || 1)
+      setBulkSaveNotice(
+        `Successfully added ${uniqueNew.length} bulk reviews to the form! Remember to click "${isEditing ? 'Save Changes' : 'Create Business Page'}" to save your business profile.`,
+      )
+    }
+  }
+
+  const handleDirectSaveSuccess = (
+    updatedReviews: Array<{ locale: string; review: string }>,
+    importedCount: number,
+  ) => {
+    setSavedReviews(updatedReviews)
+    setReviewsPage(Math.ceil(updatedReviews.length / reviewsPerPage) || 1)
+    setBulkSaveNotice(
+      `Successfully saved ${importedCount} bulk reviews directly to business profile in database!`,
+    )
+  }
+
+  const handleExportReviews = (exportFormat: 'csv' | 'json') => {
+    if (savedReviews.length === 0) return
+    const safeName = (slug || name || 'business').toLowerCase().replace(/[^a-z0-9_-]/g, '-')
+    if (exportFormat === 'csv') {
+      const csvContent =
+        'locale,review\n' +
+        savedReviews
+          .map((r) => `${r.locale},"${(r.review || '').replace(/"/g, '""')}"`)
+          .join('\n')
+      downloadFile(csvContent, `${safeName}-reviews.csv`, 'text/csv')
+    } else {
+      const jsonContent = JSON.stringify({ reviews: savedReviews }, null, 2)
+      downloadFile(jsonContent, `${safeName}-reviews.json`, 'application/json')
+    }
+  }
+
+  const handleClearAllReviews = () => {
+    if (window.confirm('Are you sure you want to clear all review prompts from this form?')) {
+      setSavedReviews([])
+      setReviewsPage(1)
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -288,6 +371,25 @@ export function BusinessPageForm({
       setLoading(false)
     }
   }
+
+  // Filtered and paginated saved reviews for easy management of large lists
+  const filteredSavedReviews = savedReviews
+    .map((item, originalIndex) => ({ ...item, originalIndex }))
+    .filter((item) => {
+      if (!reviewSearchQuery.trim()) return true
+      const q = reviewSearchQuery.toLowerCase()
+      return (
+        item.review.toLowerCase().includes(q) ||
+        item.locale.toLowerCase().includes(q) ||
+        getLanguageLabel(item.locale).toLowerCase().includes(q)
+      )
+    })
+
+  const totalReviewPages = Math.max(1, Math.ceil(filteredSavedReviews.length / reviewsPerPage))
+  const paginatedReviews = filteredSavedReviews.slice(
+    (reviewsPage - 1) * reviewsPerPage,
+    reviewsPage * reviewsPerPage,
+  )
 
   return (
     <div className="w-full space-y-6">
@@ -867,75 +969,271 @@ export function BusinessPageForm({
           {/* CARD 4: Review Prompts & Feedback Starters */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="border-b bg-muted/10 pb-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <div className="rounded-md bg-indigo-50 p-1.5 text-indigo-600 border border-indigo-100">
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm font-semibold text-foreground">
-                      4. Review Prompts &amp; Starters
-                    </CardTitle>
-                    <CardDescription className="text-xs text-muted-foreground">
-                      Provide sample feedback snippets to help customers write genuine reviews
-                      easily.
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-sm font-semibold text-foreground">
+                        4. Review Prompts &amp; Starters
+                      </CardTitle>
+                      <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-200">
+                        {savedReviews.length} {savedReviews.length === 1 ? 'review' : 'reviews'}
+                      </span>
+                    </div>
+                    <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                      Provide sample feedback snippets to help customers write genuine reviews easily.
                     </CardDescription>
                   </div>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddPrompt}
-                  className="text-xs h-8 gap-1.5"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add Review</span>
-                </Button>
+                {/* Card Action Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowBulkModal(true)}
+                    className="text-xs h-8 gap-1.5 border-indigo-200 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 transition"
+                    title="Import multiple reviews from JSON, CSV, or line-by-line"
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    <span>Bulk Import / Save</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddPrompt}
+                    className="text-xs h-8 gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Review</span>
+                  </Button>
+
+                  {savedReviews.length > 0 && (
+                    <div className="flex items-center gap-1 pl-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleExportReviews('csv')}
+                        className="text-[11px] h-8 px-2 text-muted-foreground hover:text-foreground"
+                        title="Export prompts as CSV file"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5 mr-1" />
+                        <span>CSV</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleExportReviews('json')}
+                        className="text-[11px] h-8 px-2 text-muted-foreground hover:text-foreground"
+                        title="Export prompts as JSON file"
+                      >
+                        <FileCode className="h-3.5 w-3.5 mr-1" />
+                        <span>JSON</span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-3 pt-5">
-              {savedReviews.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5 rounded-lg border bg-muted/20 p-3 sm:p-3.5"
-                >
-                  <div className="w-full sm:w-28 shrink-0">
-                    <select
-                      value={item.locale}
-                      onChange={(e) => handleUpdatePrompt(idx, 'locale', e.target.value)}
-                      className="w-full rounded border border-input bg-background p-2 text-xs text-foreground focus:outline-none"
-                    >
-                      <option value="en">English (en)</option>
-                      <option value="hi">Hindi (hi)</option>
-                    </select>
+            <CardContent className="space-y-4 pt-5">
+              {/* Notice Banner */}
+              {bulkSaveNotice && (
+                <div className="flex items-start justify-between gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-800 animate-in fade-in">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{bulkSaveNotice}</span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setBulkSaveNotice(null)}
+                    className="text-emerald-700 hover:text-emerald-950 transition cursor-pointer p-0.5"
+                    title="Dismiss"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
 
-                  <div className="flex-1 min-w-0">
-                    <textarea
-                      rows={2}
-                      value={item.review}
-                      onChange={(e) => handleUpdatePrompt(idx, 'review', e.target.value)}
-                      placeholder="e.g. Prompt text..."
-                      className="w-full rounded border border-input bg-background p-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              {/* Search & Filter Bar (shown when more than 3 reviews exist) */}
+              {savedReviews.length > 3 && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 rounded-lg bg-muted/20 p-2.5 border">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="Search prompts by text or language..."
+                      value={reviewSearchQuery}
+                      onChange={(e) => {
+                        setReviewSearchQuery(e.target.value)
+                        setReviewsPage(1)
+                      }}
+                      className="pl-8 text-xs h-8 bg-background"
                     />
+                    {reviewSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setReviewSearchQuery('')}
+                        className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
 
-                  <div className="flex justify-end sm:block shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-muted-foreground px-1">
+                    <span>
+                      Showing {filteredSavedReviews.length} of {savedReviews.length}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => handleRemovePrompt(idx)}
-                      disabled={savedReviews.length === 1}
-                      className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive transition disabled:opacity-30 cursor-pointer"
-                      title="Remove prompt"
+                      onClick={handleClearAllReviews}
+                      className="text-[11px] text-muted-foreground hover:text-destructive underline decoration-dotted transition cursor-pointer ml-1"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      Clear All
                     </button>
                   </div>
                 </div>
-              ))}
+              )}
+
+              {/* Reviews List */}
+              {savedReviews.length === 0 ? (
+                <div className="rounded-xl border border-dashed bg-muted/10 p-8 text-center space-y-3">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-foreground">
+                      No review prompts added yet
+                    </p>
+                    <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+                      Provide sample review suggestions for customers so they can easily copy, customize,
+                      and post high-converting reviews.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setShowBulkModal(true)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      <span>Bulk Import Reviews</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddPrompt}
+                      className="text-xs h-8 gap-1.5"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Single</span>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {paginatedReviews.map((item) => (
+                    <div
+                      key={item.originalIndex}
+                      className="group rounded-lg border bg-muted/15 p-3 hover:bg-muted/25 transition space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <span className="font-mono text-[10px] text-muted-foreground font-semibold px-1.5 py-0.5 rounded bg-muted">
+                            #{item.originalIndex + 1}
+                          </span>
+
+                          <div className="w-44 sm:w-52 shrink-0">
+                            <select
+                              value={item.locale}
+                              onChange={(e) =>
+                                handleUpdatePrompt(item.originalIndex, 'locale', e.target.value)
+                              }
+                              className="w-full rounded border border-input bg-background px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                            >
+                              {SUPPORTED_LANGUAGES.map((l) => (
+                                <option key={l.code} value={l.code}>
+                                  {l.nativeName && l.nativeName !== l.label
+                                    ? `${l.label} (${l.nativeName})`
+                                    : l.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[10px] text-muted-foreground font-mono">
+                            {item.review.length} chars
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePrompt(item.originalIndex)}
+                            className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition cursor-pointer"
+                            title="Remove prompt"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <textarea
+                          rows={2}
+                          value={item.review}
+                          onChange={(e) =>
+                            handleUpdatePrompt(item.originalIndex, 'review', e.target.value)
+                          }
+                          placeholder="e.g. Great service, friendly staff, and very professional experience!"
+                          className="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Pagination Controls */}
+                  {totalReviewPages > 1 && (
+                    <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+                      <span>
+                        Page {reviewsPage} of {totalReviewPages} ({filteredSavedReviews.length} total prompts)
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={reviewsPage <= 1}
+                          onClick={() => setReviewsPage((p) => Math.max(1, p - 1))}
+                          className="h-7 text-xs px-2.5"
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={reviewsPage >= totalReviewPages}
+                          onClick={() => setReviewsPage((p) => Math.min(totalReviewPages, p + 1))}
+                          className="h-7 text-xs px-2.5"
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -1015,8 +1313,16 @@ export function BusinessPageForm({
 
                   {/* Prompt Mockup */}
                   {savedReviews.length > 0 && savedReviews[0].review && (
-                    <div className="my-3 rounded-md bg-neutral-50 p-2.5 text-left border border-neutral-100 text-[11px] text-neutral-600 italic">
-                      &quot;{savedReviews[0].review}&quot;
+                    <div className="my-3 space-y-1">
+                      <div className="rounded-md bg-neutral-50 p-2.5 text-left border border-neutral-100 text-[11px] text-neutral-600 italic">
+                        &quot;{savedReviews[0].review}&quot;
+                      </div>
+                      {savedReviews.length > 1 && (
+                        <span className="text-[10px] text-muted-foreground block text-center">
+                          + {savedReviews.length - 1} more prompt
+                          {savedReviews.length > 2 ? 's' : ''} in library
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -1064,6 +1370,17 @@ export function BusinessPageForm({
           </Card>
         </div>
       </form>
+
+      {/* Bulk Review Import & Direct Save Modal */}
+      <BulkReviewModal
+        isOpen={showBulkModal}
+        onClose={() => setShowBulkModal(false)}
+        currentReviews={savedReviews}
+        onApplyReviews={handleApplyBulkReviews}
+        businessId={isEditing && initialData?.id ? initialData.id : undefined}
+        businessName={name}
+        onDirectSaveSuccess={handleDirectSaveSuccess}
+      />
     </div>
   )
 }
