@@ -46,7 +46,7 @@ export interface BusinessFormData {
     showDescription?: boolean | null
   } | null
   savedReviews?: Array<{
-    locale: 'en' | 'hi'
+    locale: string
     review: string
     id?: string | null
   }> | null
@@ -119,7 +119,7 @@ export function BusinessFormModal({
   const [country, setCountry] = useState('')
 
   // Saved Prompts
-  const [savedReviews, setSavedReviews] = useState<Array<{ locale: 'en' | 'hi'; review: string }>>([
+  const [savedReviews, setSavedReviews] = useState<Array<{ locale: string; review: string }>>([
     {
       locale: 'en',
       review: 'Great service, friendly staff, and very professional experience!',
@@ -219,7 +219,7 @@ export function BusinessFormModal({
   const handleUpdatePrompt = (idx: number, field: 'locale' | 'review', value: string) => {
     const updated = [...savedReviews]
     if (field === 'locale') {
-      updated[idx].locale = value as 'en' | 'hi'
+      updated[idx].locale = value
     } else {
       updated[idx].review = value
     }

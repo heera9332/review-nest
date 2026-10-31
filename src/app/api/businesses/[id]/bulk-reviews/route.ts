@@ -12,7 +12,14 @@ export async function POST(
 ) {
   try {
     const { id } = await params
-    const headers = await getHeaders()
+    let headers: Headers = req.headers
+    if (!headers) {
+      try {
+        headers = await getHeaders()
+      } catch {
+        headers = new Headers()
+      }
+    }
     const payloadConfig = await config
     const payload = await getPayload({ config: payloadConfig })
     const { user } = await payload.auth({ headers })
@@ -115,7 +122,7 @@ export async function POST(
       collection: 'businesses',
       id: business.id,
       data: {
-        savedReviews: updatedReviews,
+        savedReviews: updatedReviews as any,
       },
       overrideAccess: true,
     })
@@ -178,7 +185,14 @@ export async function GET(
 ) {
   try {
     const { id } = await params
-    const headers = await getHeaders()
+    let headers: Headers = req.headers
+    if (!headers) {
+      try {
+        headers = await getHeaders()
+      } catch {
+        headers = new Headers()
+      }
+    }
     const payloadConfig = await config
     const payload = await getPayload({ config: payloadConfig })
     const { user } = await payload.auth({ headers })

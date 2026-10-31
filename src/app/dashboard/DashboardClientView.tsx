@@ -25,6 +25,7 @@ import {
   MoreHorizontal,
   ShieldCheck,
   Clock,
+  Layers,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -769,6 +770,13 @@ export function DashboardClientView({
                                   </DropdownMenuItem>
 
                                   <DropdownMenuSeparator />
+
+                                  <DropdownMenuItem
+                                    render={<Link href={`/dashboard/bulk-reviews?business=${b.id}`} />}
+                                  >
+                                    <Layers className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                    <span>Bulk Import Reviews</span>
+                                  </DropdownMenuItem>
 
                                   <DropdownMenuItem onClick={() => setQrModalBusiness(b)}>
                                     <QrCode className="mr-2 h-3.5 w-3.5 text-muted-foreground" />

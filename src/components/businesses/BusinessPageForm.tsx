@@ -105,7 +105,7 @@ export function BusinessPageForm({
   const [bannerUploading, setBannerUploading] = useState(false)
 
   // 5. Saved Reviews
-  const [savedReviews, setSavedReviews] = useState<Array<{ locale: 'en' | 'hi'; review: string }>>(
+  const [savedReviews, setSavedReviews] = useState<Array<{ locale: string; review: string }>>(
     Array.isArray(initialData?.savedReviews) && initialData.savedReviews.length > 0
       ? initialData.savedReviews.map((r) => ({ locale: r.locale, review: r.review }))
       : [
@@ -194,7 +194,7 @@ export function BusinessPageForm({
   const handleUpdatePrompt = (idx: number, field: 'locale' | 'review', value: string) => {
     const updated = [...savedReviews]
     if (field === 'locale') {
-      updated[idx].locale = value as 'en' | 'hi'
+      updated[idx].locale = value
     } else {
       updated[idx].review = value
     }
