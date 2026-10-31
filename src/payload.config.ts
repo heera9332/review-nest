@@ -1,5 +1,6 @@
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -12,6 +13,17 @@ import { Analytics } from './collections/Analytics'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const s3Bucket = process.env.S3_BUCKET || ''
+const s3AccessKey = process.env.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY || ''
+const s3SecretKey = process.env.S3_SECRET_ACCESS_KEY || process.env.S3_SECRET_KEY || ''
+const s3Region = process.env.S3_REGION || 'auto'
+const s3Endpoint = process.env.S3_ENDPOINT
+const s3ForcePathStyle =
+  process.env.S3_FORCE_PATH_STYLE !== undefined
+    ? process.env.S3_FORCE_PATH_STYLE === 'true'
+    : Boolean(s3Endpoint)
+const s3Enabled = Boolean(s3Bucket && s3AccessKey && s3SecretKey)
 
 export default buildConfig({
   serverURL:
@@ -44,5 +56,25 @@ export default buildConfig({
     url: process.env.DATABASE_URL || '',
   }),
   sharp,
-  plugins: [],
+  plugins: [
+    ...(s3Enabled
+      ? [
+          s3Storage({
+            collections: {
+              [Media.slug]: true,
+            },
+            bucket: s3Bucket,
+            config: {
+              credentials: {
+                accessKeyId: s3AccessKey,
+                secretAccessKey: s3SecretKey,
+              },
+              region: s3Region,
+              ...(s3Endpoint ? { endpoint: s3Endpoint } : {}),
+              forcePathStyle: s3ForcePathStyle,
+            },
+          }),
+        ]
+      : []),
+  ],
 })
