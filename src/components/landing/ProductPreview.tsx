@@ -247,13 +247,12 @@ export function ProductPreview() {
                           )}
                         </button>
 
-                        <Link
-                          href="/admin"
-                          className="inline-flex items-center gap-1 rounded border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 shadow-2xs transition"
-                          title="Edit business configuration"
+                      <Link
+                          href="/dashboard"
+                          className="font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
                         >
-                          <Edit2 className="h-3 w-3 text-neutral-400" />
-                          <span>Edit</span>
+                          Open Dashboard Panel
+                          <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       </div>
                     </td>
