@@ -1,6 +1,7 @@
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -26,18 +27,73 @@ const s3ForcePathStyle =
     : Boolean(s3Endpoint)
 const s3Enabled = Boolean(s3Bucket && s3AccessKey && s3SecretKey)
 
+// SMTP Configuration (supports MAIL_* and SMTP_* variables)
+const smtpHost = process.env.MAIL_HOST || process.env.SMTP_HOST
+const smtpPort = Number(process.env.MAIL_PORT || process.env.SMTP_PORT || 465)
+const smtpUser =
+  process.env.MAIL_USERNAME ||
+  process.env.MAIL_USER ||
+  process.env.SMTP_USER ||
+  process.env.SMTP_USERNAME
+const smtpPass =
+  process.env.MAIL_PASSWORD ||
+  process.env.MAIL_PASS ||
+  process.env.SMTP_PASS ||
+  process.env.SMTP_PASSWORD
+const smtpEncryption = (process.env.MAIL_ENCRYPTION || '').toLowerCase()
+const smtpSecure =
+  smtpEncryption === 'ssl' ||
+  smtpPort === 465 ||
+  process.env.SMTP_SECURE === 'true'
+
+const smtpFromAddress =
+  process.env.MAIL_FROM_ADDRESS ||
+  process.env.SMTP_FROM_ADDRESS ||
+  smtpUser ||
+  'reviewnest@vipdigitalhub.com'
+
+const smtpFromName =
+  process.env.MAIL_FROM_NAME ||
+  process.env.SMTP_FROM_NAME ||
+  'Reviewnest'
+
+const emailAdapter = smtpHost
+  ? nodemailerAdapter({
+      defaultFromAddress: smtpFromAddress,
+      defaultFromName: smtpFromName,
+      transportOptions: {
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure,
+        ...(smtpUser && smtpPass
+          ? {
+              auth: {
+                user: smtpUser,
+                pass: smtpPass,
+              },
+            }
+          : {}),
+      },
+    })
+  : undefined
+
 export default buildConfig({
   serverURL:
     process.env.NEXT_PUBLIC_SERVER_URL ||
     (process.env.NODE_ENV === 'production' ? 'https://reviewnest.com' : 'http://localhost:3000'),
   cors: [
+    process.env.SITE_URL,
     process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000',
     'https://reviewnest.com',
-  ].filter(Boolean),
+    'https://reviewnest.vipdigitalhub.com',
+  ].filter(Boolean) as string[],
   csrf: [
+    process.env.SITE_URL,
     process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000',
     'https://reviewnest.com',
-  ].filter(Boolean),
+    'https://reviewnest.vipdigitalhub.com',
+  ].filter(Boolean) as string[],
+  ...(emailAdapter ? { email: emailAdapter } : {}),
   admin: {
     user: Users.slug,
     importMap: {
