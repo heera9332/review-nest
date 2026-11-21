@@ -1,23 +1,95 @@
 import React from 'react'
 import Link from 'next/link'
 import { Logo } from './Logo'
+import type { ContactSetting } from '@/payload-types'
+import { formatWhatsAppUrl } from '@/lib/contact'
+import { Mail, Phone, MessageCircle, MapPin, Clock } from 'lucide-react'
 
-export function Footer() {
+interface FooterProps {
+  contactSettings?: ContactSetting | null
+}
+
+export function Footer({ contactSettings }: FooterProps) {
   const currentYear = 2026
+
+  const email = contactSettings?.email || 'support@reviewnest.com'
+  const phone = contactSettings?.phone
+  const whatsappUrl = formatWhatsAppUrl(contactSettings?.whatsapp)
+  const address =
+    contactSettings?.address?.formatted ||
+    [
+      contactSettings?.address?.street,
+      contactSettings?.address?.city,
+      contactSettings?.address?.state,
+      contactSettings?.address?.country,
+    ]
+      .filter(Boolean)
+      .join(', ')
+  const hours = contactSettings?.supportHours
 
   return (
     <footer className="border-t border-neutral-200 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-          {/* Brand Column */}
-          <div className="md:col-span-5">
+          {/* Brand & Global Contact Column */}
+          <div className="md:col-span-4">
             <Link href="/" className="inline-block" aria-label="ReviewNest Home">
               <Logo />
             </Link>
             <p className="mt-3.5 max-w-sm text-sm text-neutral-500 leading-relaxed">
-              ReviewNest is a minimalist multi-tenant SaaS platform helping businesses create branded review destinations and collect genuine customer feedback effortlessly.
+              ReviewNest is a modern multi-tenant SaaS platform helping businesses create branded review destinations and collect genuine customer feedback effortlessly.
             </p>
-            <div className="mt-4 flex items-center gap-2 text-xs text-neutral-500">
+
+            {/* Global Contact Info (from Global Settings) */}
+            <div className="mt-5 flex flex-col gap-2.5 text-xs text-neutral-600">
+              {email && (
+                <a
+                  href={`mailto:${email}`}
+                  className="inline-flex items-center gap-2 hover:text-indigo-600 transition-colors"
+                >
+                  <Mail className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                  <span>{email}</span>
+                </a>
+              )}
+
+              {phone && (
+                <a
+                  href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+                  className="inline-flex items-center gap-2 hover:text-indigo-600 transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                  <span>{phone}</span>
+                </a>
+              )}
+
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-emerald-600 font-medium hover:text-emerald-700 transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                  <span>Chat on WhatsApp</span>
+                </a>
+              )}
+
+              {address && (
+                <div className="inline-flex items-start gap-2 text-neutral-500">
+                  <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0 mt-0.5" />
+                  <span className="line-clamp-2">{address}</span>
+                </div>
+              )}
+
+              {hours && (
+                <div className="inline-flex items-center gap-2 text-neutral-500">
+                  <Clock className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                  <span>{hours}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center gap-2 text-xs text-neutral-500">
               <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
               <span>All Systems Operational</span>
             </div>
@@ -26,9 +98,14 @@ export function Footer() {
           {/* Links Column 1: Product */}
           <div className="md:col-span-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
-              Product
+              Product &amp; Store
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-600">
+              <li>
+                <Link href="/shop" className="hover:text-indigo-600 font-medium transition-colors">
+                  Official Shop Catalog
+                </Link>
+              </li>
               <li>
                 <a href="#features" className="hover:text-neutral-900 transition-colors">
                   Features
@@ -40,13 +117,8 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#product-preview" className="hover:text-neutral-900 transition-colors">
-                  Product Preview
-                </a>
-              </li>
-              <li>
                 <a href="#pricing" className="hover:text-neutral-900 transition-colors">
-                  Pricing
+                  Pricing Plans
                 </a>
               </li>
               <li>
@@ -79,22 +151,22 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a href="#features" className="hover:text-neutral-900 transition-colors">
-                  Integrations
-                </a>
+                <Link href="/admin" className="hover:text-neutral-900 transition-colors">
+                  Admin Panel
+                </Link>
               </li>
             </ul>
           </div>
 
           {/* Links Column 3: Legal & Contact */}
-          <div className="md:col-span-2">
+          <div className="md:col-span-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
-              Legal &amp; Trust
+              Get in Touch
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-600">
               <li>
-                <Link href="/contact" className="hover:text-neutral-900 transition-colors">
-                  Contact
+                <Link href="/contact" className="hover:text-indigo-600 font-medium transition-colors">
+                  Contact &amp; Support Page
                 </Link>
               </li>
               <li>

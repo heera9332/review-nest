@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
+import { getContactSettings } from '@/lib/contact'
 import type { Product } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 import {
@@ -31,6 +32,7 @@ export default async function ShopPage() {
   const payload = await getPayload({ config: payloadConfig })
 
   let products: Product[] = []
+  const contactSettings = await getContactSettings()
   try {
     const res = await payload.find({
       collection: 'products',
@@ -257,7 +259,7 @@ export default async function ShopPage() {
       </main>
 
       {/* Footer */}
-      <Footer />
+      <Footer contactSettings={contactSettings} />
     </div>
   )
 }

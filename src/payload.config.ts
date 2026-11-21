@@ -14,6 +14,7 @@ import { Media } from './collections/Media'
 import { Businesses } from './collections/Businesses'
 import { Analytics } from './collections/Analytics'
 import { ReviewImports } from './collections/ReviewImports'
+import { ContactSettings } from './globals/ContactSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -106,6 +107,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Businesses, Analytics, ReviewImports],
+  globals: [ContactSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 import React from 'react'
 import config from '@/payload.config'
+import { getContactSettings } from '@/lib/contact'
 
 import { Header } from '@/components/landing/Header'
 import { Hero } from '@/components/landing/Hero'
@@ -20,6 +21,7 @@ export default async function HomePage() {
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
   const { user } = await payload.auth({ headers })
+  const contactSettings = await getContactSettings()
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
@@ -69,7 +71,7 @@ export default async function HomePage() {
       </main>
 
       {/* 10. Footer */}
-      <Footer />
+      <Footer contactSettings={contactSettings} />
     </div>
   )
 }
