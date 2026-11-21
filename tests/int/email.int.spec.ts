@@ -1,5 +1,13 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { getSmtpConfig, getMailTransporter, sendEmail, verifySmtpConnection } from '@/lib/email'
+import {
+  getSmtpConfig,
+  getMailTransporter,
+  sendEmail,
+  verifySmtpConnection,
+  sendWelcomeEmail,
+  sendBusinessVerifiedEmail,
+  sendAdminNewBusinessNotification,
+} from '@/lib/email'
 import { Users } from '@/collections/Users'
 import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
@@ -14,11 +22,12 @@ describe('SMTP and Nodemailer Integration', () => {
   })
 
   beforeEach(() => {
-    vi.resetModules()
+    vi.restoreAllMocks()
   })
 
   afterEach(() => {
     process.env = { ...originalEnv }
+    vi.restoreAllMocks()
   })
 
   describe('Configuration Parsing', () => {
@@ -142,6 +151,234 @@ describe('SMTP and Nodemailer Integration', () => {
         expect(html).toContain('ReviewNest')
         expect(html).toContain('Reset Password')
       }
+    })
+  })
+
+  describe('1. Welcome Email After Signup', () => {
+    it('sends welcome email with site url, login url, username, and password', async () => {
+      const transporter = getMailTransporter()
+      expect(transporter).toBeDefined()
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValueOnce({
+        messageId: 'mock-welcome-id',
+      } as any)
+
+      await sendWelcomeEmail({
+        email: 'newuser@example.com',
+        name: 'John Doe',
+        password: 'PlainTextPassword123!',
+        siteUrl: 'http://localhost:3000',
+      })
+
+      expect(sendMailSpy).toHaveBeenCalledTimes(1)
+      const callArgs = sendMailSpy.mock.calls[0][0] as any
+      expect(callArgs.to).toBe('newuser@example.com')
+      expect(callArgs.subject).toContain('Welcome to ReviewNest')
+      expect(callArgs.html).toContain('http://localhost:3000')
+      expect(callArgs.html).toContain('http://localhost:3000/login')
+      expect(callArgs.html).toContain('newuser@example.com')
+      expect(callArgs.html).toContain('PlainTextPassword123!')
+      expect(callArgs.text).toContain('PlainTextPassword123!')
+    })
+
+    it('triggers welcome email on user signup via Users collection hooks', async () => {
+      const transporter = getMailTransporter()
+      expect(transporter).toBeDefined()
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValueOnce({
+        messageId: 'mock-signup-welcome',
+      } as any)
+
+      const uniqueEmail = `signup-test-${Date.now()}@example.com`
+      const testUser = await payload.create({
+        collection: 'users',
+        data: {
+          name: 'Signup Tester',
+          email: uniqueEmail,
+          password: 'SecretSignupPass99!',
+          role: 'vendor',
+        },
+      })
+
+      expect(testUser).toBeDefined()
+      expect(testUser.email).toBe(uniqueEmail)
+
+      // Wait a moment for fire-and-forget promise to trigger
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
+      expect(sendMailSpy).toHaveBeenCalled()
+      const callArgs = sendMailSpy.mock.calls[0][0] as any
+      expect(callArgs.to).toBe(uniqueEmail)
+      expect(callArgs.html).toContain('Signup Tester')
+      expect(callArgs.html).toContain('SecretSignupPass99!')
+    })
+  })
+
+  describe('2. Business Verified Email', () => {
+    it('sends congratulations email when a business is verified', async () => {
+      const transporter = getMailTransporter()
+      expect(transporter).toBeDefined()
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValueOnce({
+        messageId: 'mock-verified-id',
+      } as any)
+
+      await sendBusinessVerifiedEmail({
+        to: 'owner@business.com',
+        businessName: 'Apex Dental Care',
+        businessSlug: 'apex-dental-care',
+        ownerName: 'Dr. Smith',
+        siteUrl: 'http://localhost:3000',
+      })
+
+      expect(sendMailSpy).toHaveBeenCalledTimes(1)
+      const callArgs = sendMailSpy.mock.calls[0][0] as any
+      expect(callArgs.to).toBe('owner@business.com')
+      expect(callArgs.subject).toContain('verified on ReviewNest')
+      expect(callArgs.html).toContain('Apex Dental Care')
+      expect(callArgs.html).toContain('http://localhost:3000/apex-dental-care')
+      expect(callArgs.html).toContain('Verified Business')
+      expect(callArgs.text).toContain('http://localhost:3000/apex-dental-care')
+    })
+
+    it('triggers verification email when admin sets isVerified to true on a business', async () => {
+      const transporter = getMailTransporter()
+      expect(transporter).toBeDefined()
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValue({
+        messageId: 'mock-auto-verified',
+      } as any)
+
+      const timestamp = Date.now()
+      // Create owner user
+      const owner = await payload.create({
+        collection: 'users',
+        data: {
+          name: 'Verification Owner',
+          email: `owner-verify-${timestamp}@example.com`,
+          password: 'Password123!',
+          role: 'vendor',
+        },
+      })
+
+      // Create unverified business
+      const business = await payload.create({
+        collection: 'businesses',
+        data: {
+          name: `Unverified Clinic ${timestamp}`,
+          slug: `unverified-clinic-${timestamp}`,
+          owner: owner.id,
+          googleReviewUrl: 'https://search.google.com/local/writereview?placeid=123',
+          isVerified: false,
+          status: 'active',
+        },
+      })
+
+      expect(business.isVerified).toBe(false)
+      sendMailSpy.mockClear()
+
+      // Admin updates isVerified to true
+      await payload.update({
+        collection: 'businesses',
+        id: business.id,
+        data: {
+          isVerified: true,
+        },
+      })
+
+      // Wait a moment for fire-and-forget hook
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
+      expect(sendMailSpy).toHaveBeenCalled()
+      const callArgs = sendMailSpy.mock.calls[0][0] as any
+      expect(callArgs.to).toBe(owner.email)
+      expect(callArgs.subject).toContain('verified on ReviewNest')
+      expect(callArgs.html).toContain(business.name)
+    })
+  })
+
+  describe('3. Admin Notification Email on New Business', () => {
+    it('sends notification email to admins with business details and review link', async () => {
+      const transporter = getMailTransporter()
+      expect(transporter).toBeDefined()
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValueOnce({
+        messageId: 'mock-admin-id',
+      } as any)
+
+      await sendAdminNewBusinessNotification({
+        adminEmails: ['admin@reviewnest.com'],
+        businessName: 'Bella Vista Italian',
+        businessSlug: 'bella-vista-italian',
+        businessId: 'biz-12345',
+        category: 'restaurant',
+        contactEmail: 'contact@bellavista.com',
+        contactPhone: '+1-555-0199',
+        website: 'https://bellavista.com',
+        googleReviewUrl: 'https://g.page/r/bellavista',
+        ownerEmail: 'chef@bellavista.com',
+        ownerName: 'Mario Rossi',
+        siteUrl: 'http://localhost:3000',
+      })
+
+      expect(sendMailSpy).toHaveBeenCalledTimes(1)
+      const callArgs = sendMailSpy.mock.calls[0][0] as any
+      expect(callArgs.to).toEqual(['admin@reviewnest.com'])
+      expect(callArgs.subject).toContain('[New Business Added]')
+      expect(callArgs.subject).toContain('Bella Vista Italian')
+      expect(callArgs.html).toContain('Bella Vista Italian')
+      expect(callArgs.html).toContain('bella-vista-italian')
+      expect(callArgs.html).toContain('Mario Rossi')
+      expect(callArgs.html).toContain('contact@bellavista.com')
+      expect(callArgs.html).toContain('http://localhost:3000/admin/collections/businesses/biz-12345')
+      expect(callArgs.html).toContain('http://localhost:3000/bella-vista-italian')
+      expect(callArgs.text).toContain('Review & Verify in Admin Panel')
+    })
+
+    it('triggers admin notification email when a new business is created', async () => {
+      const transporter = getMailTransporter()
+      expect(transporter).toBeDefined()
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValue({
+        messageId: 'mock-new-biz-admin',
+      } as any)
+
+      const timestamp = Date.now()
+      const owner = await payload.create({
+        collection: 'users',
+        data: {
+          name: 'Restaurant Owner',
+          email: `newbiz-owner-${timestamp}@example.com`,
+          password: 'Password123!',
+          role: 'vendor',
+        },
+      })
+
+      sendMailSpy.mockClear()
+
+      const newBizName = `New Coffee Shop ${timestamp}`
+      const newBizSlug = `new-coffee-shop-${timestamp}`
+      const business = await payload.create({
+        collection: 'businesses',
+        data: {
+          name: newBizName,
+          slug: newBizSlug,
+          owner: owner.id,
+          category: 'restaurant',
+          email: 'contact@coffeeshop.com',
+          phone: '+1 234 567 890',
+          website: 'https://mycoffeeshop.com',
+          googleReviewUrl: 'https://search.google.com/local/writereview?placeid=coffee123',
+          status: 'active',
+        },
+      })
+
+      expect(business).toBeDefined()
+      expect(business.name).toBe(newBizName)
+
+      // Wait a moment for fire-and-forget hook
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
+      expect(sendMailSpy).toHaveBeenCalled()
+      const callArgs = sendMailSpy.mock.calls[0][0] as any
+      expect(callArgs.subject).toContain('[New Business Added]')
+      expect(callArgs.html).toContain(newBizName)
+      expect(callArgs.html).toContain('contact@coffeeshop.com')
+      expect(callArgs.html).toContain(owner.email)
     })
   })
 })

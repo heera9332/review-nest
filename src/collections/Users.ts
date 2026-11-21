@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { sendWelcomeEmail } from '@/lib/email'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -81,6 +82,39 @@ export const Users: CollectionConfig = {
       },
       generateEmailSubject: () => 'Reset your ReviewNest password',
     },
+  },
+
+  hooks: {
+    beforeChange: [
+      ({ req, data, operation }) => {
+        if (operation === 'create' && data?.password) {
+          req.context = req.context || {}
+          req.context.rawSignupPassword = data.password
+        }
+        return data
+      },
+    ],
+    afterChange: [
+      ({ doc, req, operation }) => {
+        if (operation === 'create' && doc?.email) {
+          const rawPassword = (req.context?.rawSignupPassword as string) || ''
+          const userName =
+            doc.name ||
+            ((doc as Record<string, unknown>).displayName as string) ||
+            doc.email.split('@')[0]
+          // Fire and forget welcome email
+          void sendWelcomeEmail({
+            email: doc.email,
+            name: userName,
+            password: rawPassword,
+          }).catch((err) => {
+            req.payload?.logger?.error?.(
+              `[Welcome Email] Failed to send welcome email to ${doc.email}: ${err}`
+            )
+          })
+        }
+      },
+    ],
   },
 
   access: {
