@@ -5,7 +5,7 @@ import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, slugField } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -138,7 +138,15 @@ export default buildConfig({
           ...defaultCollection,
           admin: {
             ...defaultCollection.admin,
-            defaultColumns: ['title', ...(defaultCollection.admin?.defaultColumns || [])],
+            defaultColumns: [
+              'title',
+              'sku',
+              'prices',
+              'inventory',
+              ...(defaultCollection.admin?.defaultColumns?.filter(
+                (col) => !['prices', 'title'].includes(col),
+              ) || []),
+            ],
             useAsTitle: 'title',
           },
           fields: [
@@ -146,14 +154,103 @@ export default buildConfig({
               name: 'title',
               type: 'text',
               required: true,
+              label: 'Product Title',
+            },
+            slugField({
+              useAsSlug: 'title',
+            }),
+            {
+              name: 'sku',
+              type: 'text',
+              label: 'SKU (Stock Keeping Unit)',
+              index: true,
+              admin: {
+                position: 'sidebar',
+                description: 'Unique product identifier (e.g. PRD-001)',
+              },
+            },
+            {
+              name: 'featuredImage',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'Featured Image',
+              filterOptions: {
+                mimeType: { contains: 'image' },
+              },
+              admin: {
+                position: 'sidebar',
+                description: 'Main product showcase image',
+              },
+            },
+            {
+              name: 'gallery',
+              type: 'upload',
+              relationTo: 'media',
+              hasMany: true,
+              label: 'Product Gallery',
+              filterOptions: {
+                mimeType: { contains: 'image' },
+              },
+              admin: {
+                position: 'sidebar',
+                description: 'Additional product images for carousel / gallery',
+              },
+            },
+            {
+              name: 'shortDescription',
+              type: 'textarea',
+              label: 'Short Description',
+              admin: {
+                description:
+                  'Brief product summary displayed next to buy buttons and product listings.',
+              },
             },
             {
               name: 'description',
               type: 'richText',
+              label: 'Full Description',
+              admin: {
+                description: 'Complete product description and specifications.',
+              },
             },
             ...defaultCollection.fields,
           ],
         }),
+        variants: {
+          variantsCollectionOverride: ({ defaultCollection }) => ({
+            ...defaultCollection,
+            admin: {
+              ...defaultCollection.admin,
+              defaultColumns: ['title', 'sku', ...(defaultCollection.admin?.defaultColumns || [])],
+            },
+            fields: [
+              ...defaultCollection.fields,
+              {
+                name: 'sku',
+                type: 'text',
+                label: 'Variant SKU',
+                index: true,
+                admin: {
+                  position: 'sidebar',
+                  description: 'SKU specific to this variant',
+                },
+              },
+              {
+                name: 'image',
+                type: 'upload',
+                relationTo: 'media',
+                label: 'Variant Image',
+                filterOptions: {
+                  mimeType: { contains: 'image' },
+                },
+                admin: {
+                  position: 'sidebar',
+                  description: 'Image specific to this variant',
+                },
+              },
+            ],
+          }),
+        },
       },
     }),
     seoPlugin({
@@ -164,8 +261,20 @@ export default buildConfig({
         return title ? `${title} — ReviewNest` : 'ReviewNest'
       },
       generateDescription: ({ doc }) => {
-        if (typeof doc?.description === 'string') return doc.description
+        if (typeof doc?.shortDescription === 'string' && doc.shortDescription) {
+          return doc.shortDescription
+        }
+        if (typeof doc?.description === 'string' && doc.description) {
+          return doc.description
+        }
         return ''
+      },
+      generateImage: ({ doc }) => {
+        const img = doc?.featuredImage || doc?.banner || doc?.logo
+        if (typeof img === 'object' && img && 'id' in img) {
+          return img.id
+        }
+        return img || ''
       },
       generateURL: ({ doc, collectionSlug }) => {
         const siteUrl = (
@@ -175,6 +284,9 @@ export default buildConfig({
         ).replace(/\/+$/, '')
         if (collectionSlug === Businesses.slug && doc?.slug) {
           return `${siteUrl}/${doc.slug}`
+        }
+        if (collectionSlug === 'products' && doc?.slug) {
+          return `${siteUrl}/products/${doc.slug}`
         }
         if (collectionSlug === 'products' && doc?.id) {
           return `${siteUrl}/products/${doc.id}`

@@ -396,6 +396,14 @@ export interface Variant {
   inventory?: number | null;
   priceInUSDEnabled?: boolean | null;
   priceInUSD?: number | null;
+  /**
+   * SKU specific to this variant
+   */
+  sku?: string | null;
+  /**
+   * Image specific to this variant
+   */
+  image?: (string | null) | Media;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -408,6 +416,30 @@ export interface Variant {
 export interface Product {
   id: string;
   title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * Unique product identifier (e.g. PRD-001)
+   */
+  sku?: string | null;
+  /**
+   * Main product showcase image
+   */
+  featuredImage?: (string | null) | Media;
+  /**
+   * Additional product images for carousel / gallery
+   */
+  gallery?: (string | Media)[] | null;
+  /**
+   * Brief product summary displayed next to buy buttons and product listings.
+   */
+  shortDescription?: string | null;
+  /**
+   * Complete product description and specifications.
+   */
   description?: {
     root: {
       type: string;
@@ -869,6 +901,8 @@ export interface VariantsSelect<T extends boolean = true> {
   inventory?: T;
   priceInUSDEnabled?: T;
   priceInUSD?: T;
+  sku?: T;
+  image?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -905,6 +939,12 @@ export interface VariantOptionsSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   title?: T;
+  generateSlug?: T;
+  slug?: T;
+  sku?: T;
+  featuredImage?: T;
+  gallery?: T;
+  shortDescription?: T;
   description?: T;
   inventory?: T;
   enableVariants?: T;
