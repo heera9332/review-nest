@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
+import { ProductGallery } from '@/components/shop/ProductGallery'
 import type { Product, Media } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 import {
@@ -133,13 +134,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const featuredImgUrl = getProductImageUrl(product.featuredImage)
   const galleryItems = (product.gallery || [])
-    .map((item) => (typeof item === 'object' && item && 'url' in item ? (item as Media).url : null))
+    .map((item) => {
+      if (typeof item === 'object' && item !== null) {
+        if ('url' in item && typeof item.url === 'string') return item.url
+        if ('thumbnailURL' in item && typeof item.thumbnailURL === 'string') return item.thumbnailURL
+      }
+      return null
+    })
     .filter((url): url is string => Boolean(url))
 
-  const allImages = [
-    ...(featuredImgUrl ? [featuredImgUrl] : []),
-    ...galleryItems.filter((url) => url !== featuredImgUrl),
-  ]
+  const allImages = Array.from(
+    new Set([
+      ...(featuredImgUrl ? [featuredImgUrl] : []),
+      ...galleryItems,
+    ])
+  )
 
   const hasStock =
     product.inventory === undefined ||
@@ -170,52 +179,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
           {/* Product Hero Grid (WooCommerce style layout) */}
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
-            {/* Left: Gallery & Featured Image */}
-            <div className="flex flex-col gap-4">
-              <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-neutral-200/80 bg-neutral-100 shadow-xs flex items-center justify-center">
-                {allImages.length > 0 ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={allImages[0]}
-                    alt={product.title}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-neutral-400">
-                    <Package className="h-16 w-16" />
-                    <span className="mt-2 text-sm">No photo available</span>
-                  </div>
-                )}
-
-                {/* Badges */}
-                <div className="absolute top-4 left-4 flex gap-2">
-                  {product.sku && (
-                    <span className="rounded-md bg-white/95 backdrop-blur-xs px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-700 shadow-xs ring-1 ring-black/5">
-                      SKU: {product.sku}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Gallery Thumbnails (if multiple images) */}
-              {allImages.length > 1 && (
-                <div className="flex items-center gap-3 overflow-x-auto pb-2">
-                  {allImages.map((imgUrl, idx) => (
-                    <div
-                      key={idx}
-                      className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 shadow-xs ring-2 ring-transparent transition-all hover:ring-indigo-500"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imgUrl}
-                        alt={`${product.title} gallery thumbnail ${idx + 1}`}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Left: Interactive Gallery & Featured Image */}
+            <ProductGallery
+              images={allImages}
+              title={product.title}
+              sku={product.sku}
+            />
 
             {/* Right: Product Details & Actions */}
             <div className="flex flex-col">
