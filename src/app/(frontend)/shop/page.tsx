@@ -259,13 +259,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link
-                    href="/admin"
-                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
-                  >
-                    Create Product in Admin
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link
                     href="/"
                     className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
                   >
