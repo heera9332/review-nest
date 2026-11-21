@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
-import { getContactSettings } from '@/lib/contact'
+import { getContactSettings, resolveValidSharedByNumber } from '@/lib/contact'
 import type { Product } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 import {
@@ -27,12 +27,30 @@ export const metadata: Metadata = {
     'Discover physical NFC Google review standees, smart QR cards, and digital accessories to maximize your customer reviews.',
 }
 
-export default async function ShopPage() {
+interface ShopPageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export default async function ShopPage({ searchParams }: ShopPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {}
+  const rawSharedBy =
+    resolvedSearchParams['shared-by'] ||
+    resolvedSearchParams.shared_by ||
+    resolvedSearchParams.sharedBy
+  const candidateSharedBy = Array.isArray(rawSharedBy) ? rawSharedBy[0] : rawSharedBy
+
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
 
   let products: Product[] = []
   const contactSettings = await getContactSettings()
+
+  // Validate shared-by candidate strictly against internal team whitelist
+  const validatedSharedBy = resolveValidSharedByNumber({
+    candidate: candidateSharedBy,
+    allowedList: contactSettings?.whatsappOrderNumber,
+    defaultFallback: null,
+  })
   try {
     const res = await payload.find({
       collection: 'products',
@@ -106,6 +124,23 @@ export default async function ShopPage() {
           </div>
         </section>
 
+        {/* Referral Partner Notification Banner if valid shared-by link used */}
+        {validatedSharedBy && (
+          <div className="border-b border-emerald-100 bg-emerald-50/70 py-2.5">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 text-xs font-medium text-emerald-900 sm:px-6 lg:px-8">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>
+                  Ordering through verified team partner: <strong>{validatedSharedBy}</strong>
+                </span>
+              </div>
+              <span className="text-[11px] text-emerald-700 hidden sm:inline">
+                Your order queries will be routed directly to this team number.
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Product Catalog Section */}
         <section className="py-12 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -131,7 +166,10 @@ export default async function ShopPage() {
               <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {products.map((product) => {
                   const imageUrl = getProductImageUrl(product.featuredImage)
-                  const productUrl = getProductUrl(product)
+                  const baseProductUrl = getProductUrl(product)
+                  const productUrl = validatedSharedBy
+                    ? `${baseProductUrl}?shared-by=${encodeURIComponent(validatedSharedBy)}`
+                    : baseProductUrl
                   const hasStock =
                     product.inventory === undefined ||
                     product.inventory === null ||

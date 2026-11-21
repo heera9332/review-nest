@@ -6,7 +6,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
-import { getContactSettings } from '@/lib/contact'
+import { getContactSettings, resolveValidSharedByNumber } from '@/lib/contact'
 import { ProductGallery } from '@/components/shop/ProductGallery'
 import { ProductOrderActions } from '@/components/shop/ProductOrderActions'
 import type { Product, Media } from '@/payload-types'
@@ -28,6 +28,7 @@ interface ProductPageProps {
   params: Promise<{
     slug: string
   }>
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
 export const dynamic = 'force-dynamic'
@@ -84,8 +85,15 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 }
 
-export default async function ProductDetailPage({ params }: ProductPageProps) {
+export default async function ProductDetailPage({ params, searchParams }: ProductPageProps) {
   const { slug } = await params
+  const resolvedSearchParams = searchParams ? await searchParams : {}
+  const rawSharedBy =
+    resolvedSearchParams['shared-by'] ||
+    resolvedSearchParams.shared_by ||
+    resolvedSearchParams.sharedBy
+  const candidateSharedBy = Array.isArray(rawSharedBy) ? rawSharedBy[0] : rawSharedBy
+
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
 
@@ -93,6 +101,35 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   let product: Product | null = null
   let relatedProducts: Product[] = []
   const contactSettings = await getContactSettings()
+
+  // Primary store WhatsApp fallback
+  const defaultFallbackNumber =
+    contactSettings?.whatsapp ||
+    contactSettings?.whatsappOrderNumber?.[0]?.number ||
+    contactSettings?.phone ||
+    null
+
+  // Strictly validate candidate against internal team whitelist to prevent XSS / unapproved recipients
+  const activeWhatsAppRecipient = resolveValidSharedByNumber({
+    candidate: candidateSharedBy,
+    allowedList: contactSettings?.whatsappOrderNumber,
+    defaultFallback: defaultFallbackNumber,
+  })
+
+  // Check if a verified partner referral is active
+  const hasValidReferral = Boolean(
+    candidateSharedBy &&
+      activeWhatsAppRecipient &&
+      contactSettings?.whatsappOrderNumber?.some((item) => {
+        const allowedDigits = item.number?.replace(/\D/g, '') || ''
+        const activeDigits = activeWhatsAppRecipient.replace(/\D/g, '')
+        return (
+          allowedDigits &&
+          activeDigits &&
+          (allowedDigits === activeDigits || allowedDigits.slice(-10) === activeDigits.slice(-10))
+        )
+      }),
+  )
 
   try {
     const res = await payload.find({
@@ -163,7 +200,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     process.env.NEXT_PUBLIC_SERVER_URL ||
     'http://localhost:3000'
   ).replace(/\/+$/, '')
-  const fullProductUrl = `${siteUrl}${getProductUrl(product)}`
+  const baseProductPath = getProductUrl(product)
+  const productPathWithReferral = hasValidReferral
+    ? `${baseProductPath}?shared-by=${encodeURIComponent(activeWhatsAppRecipient!)}`
+    : baseProductPath
+  const fullProductUrl = `${siteUrl}${productPathWithReferral}`
+  const backToShopUrl = hasValidReferral
+    ? `/shop?shared-by=${encodeURIComponent(activeWhatsAppRecipient!)}`
+    : '/shop'
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
@@ -178,7 +222,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               Home
             </Link>
             <ChevronRight className="h-3 w-3 text-neutral-400" />
-            <Link href="/shop" className="hover:text-neutral-900 transition-colors">
+            <Link href={backToShopUrl} className="hover:text-neutral-900 transition-colors">
               Shop
             </Link>
             <ChevronRight className="h-3 w-3 text-neutral-400" />
@@ -282,13 +326,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 priceInINR={product.priceInINR}
                 priceInUSD={product.priceInUSD}
                 sku={product.sku}
-                whatsapp={
-                  contactSettings?.whatsappOrderNumber?.[0]?.number ||
-                  contactSettings?.whatsapp ||
-                  contactSettings?.phone
-                }
+                whatsapp={activeWhatsAppRecipient}
                 productUrl={fullProductUrl}
                 hasStock={hasStock}
+                backToShopUrl={backToShopUrl}
               />
 
               {/* Trust badges */}
@@ -330,10 +371,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
                 {relatedProducts.map((rel) => {
                   const relImg = getProductImageUrl(rel.featuredImage)
+                  const relBaseUrl = getProductUrl(rel)
+                  const relUrl = hasValidReferral
+                    ? `${relBaseUrl}?shared-by=${encodeURIComponent(activeWhatsAppRecipient!)}`
+                    : relBaseUrl
+
                   return (
                     <Link
                       key={rel.id}
-                      href={getProductUrl(rel)}
+                      href={relUrl}
                       className="group flex flex-col rounded-xl border border-neutral-200 bg-white p-4 shadow-xs hover:border-neutral-300 hover:shadow-md transition-all"
                     >
                       <div className="aspect-4/3 w-full rounded-lg bg-neutral-100 overflow-hidden flex items-center justify-center">

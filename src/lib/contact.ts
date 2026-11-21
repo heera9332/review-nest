@@ -3,7 +3,12 @@ import config from '@/payload.config'
 import type { ContactSetting } from '@/payload-types'
 
 // Re-export pure client-safe helpers
-export { formatWhatsAppUrl, buildProductWhatsAppOrderUrl } from './contact-utils'
+export {
+  formatWhatsAppUrl,
+  buildProductWhatsAppOrderUrl,
+  resolveValidSharedByNumber,
+} from './contact-utils'
+export type { AllowedWhatsAppOrderNumber } from './contact-utils'
 
 /**
  * Server-side helper to fetch global contact settings from Payload CMS.

@@ -21,6 +21,7 @@ interface ProductOrderActionsProps {
   whatsapp?: string | null
   productUrl: string
   hasStock: boolean
+  backToShopUrl?: string
 }
 
 export function ProductOrderActions({
@@ -31,6 +32,7 @@ export function ProductOrderActions({
   whatsapp,
   productUrl,
   hasStock,
+  backToShopUrl = '/shop',
 }: ProductOrderActionsProps) {
   const [quantity, setQuantity] = useState(1)
   const [customNote, setCustomNote] = useState('')
@@ -158,7 +160,7 @@ export function ProductOrderActions({
 
         {/* Back to Shop */}
         <Link
-          href="/shop"
+          href={backToShopUrl}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-4 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
