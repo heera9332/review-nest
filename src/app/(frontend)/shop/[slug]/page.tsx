@@ -228,32 +228,45 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 </div>
               )}
 
-              {/* Key Features List */}
-              <div className="mt-6 rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                  Product Highlights
-                </h4>
-                <ul className="mt-2.5 space-y-2 text-xs text-neutral-700">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <span>Instant NFC tap opens your direct Google Review page</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <span>High-resolution dynamic QR code printed on acrylic</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <span>No subscription required for hardware standees</span>
-                  </li>
-                  {product.sku && (
-                    <li className="flex items-center gap-2">
-                      <Tag className="h-4 w-4 text-indigo-500 shrink-0" />
-                      <span>Official Model SKU: <strong>{product.sku}</strong></span>
-                    </li>
-                  )}
-                </ul>
-              </div>
+              {/* Dynamic Key Features List */}
+              {(() => {
+                const dynamicFeatures =
+                  product.features && product.features.length > 0
+                    ? product.features
+                        .map((f) => (typeof f === 'object' && f && 'feature' in f ? f.feature : null))
+                        .filter((f): f is string => Boolean(f))
+                    : [
+                        'Instant NFC tap opens your direct Google Review page',
+                        'High-resolution dynamic QR code printed on acrylic',
+                        'No subscription required for hardware standees',
+                      ]
+
+                if (dynamicFeatures.length === 0 && !product.sku) return null
+
+                return (
+                  <div className="mt-6 rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                      Key Features &amp; Highlights
+                    </h4>
+                    <ul className="mt-2.5 space-y-2 text-xs text-neutral-700">
+                      {dynamicFeatures.map((featureText, idx) => (
+                        <li key={idx} className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <span>{featureText}</span>
+                        </li>
+                      ))}
+                      {product.sku && (
+                        <li className="flex items-center gap-2">
+                          <Tag className="h-4 w-4 text-indigo-500 shrink-0" />
+                          <span>
+                            Official Model SKU: <strong>{product.sku}</strong>
+                          </span>
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )
+              })()}
 
               {/* Action Buttons */}
               <div className="mt-8 flex flex-col sm:flex-row gap-3">

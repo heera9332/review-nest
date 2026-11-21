@@ -208,6 +208,32 @@ export default buildConfig({
               },
             },
             {
+              name: 'features',
+              type: 'array',
+              label: 'Key Features / Highlights',
+              labels: {
+                singular: 'Feature',
+                plural: 'Features',
+              },
+              admin: {
+                description:
+                  'Key product bullet points displayed on the product page.',
+              },
+              fields: [
+                {
+                  name: 'feature',
+                  type: 'text',
+                  required: true,
+                  label: 'Feature Description',
+                },
+              ],
+              defaultValue: [
+                { feature: 'Instant NFC tap opens your direct Google Review page' },
+                { feature: 'High-resolution dynamic QR code printed on acrylic' },
+                { feature: 'No subscription required for hardware standees' },
+              ],
+            },
+            {
               name: 'description',
               type: 'richText',
               label: 'Full Description',

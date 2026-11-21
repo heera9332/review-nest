@@ -442,6 +442,15 @@ export interface Product {
    */
   shortDescription?: string | null;
   /**
+   * Key product bullet points displayed on the product page.
+   */
+  features?:
+    | {
+        feature: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Complete product description and specifications.
    */
   description?: {
@@ -949,6 +958,12 @@ export interface ProductsSelect<T extends boolean = true> {
   featuredImage?: T;
   gallery?: T;
   shortDescription?: T;
+  features?:
+    | T
+    | {
+        feature?: T;
+        id?: T;
+      };
   description?: T;
   inventory?: T;
   enableVariants?: T;
