@@ -2,9 +2,14 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import type { ContactSetting } from '@/payload-types'
 
+// Re-export pure client-safe helpers
+export { formatWhatsAppUrl, buildProductWhatsAppOrderUrl } from './contact-utils'
+
 /**
  * Server-side helper to fetch global contact settings from Payload CMS.
- * Re-usable in layouts, pages, footers, headers, and contact views.
+ * Re-usable in server layouts, pages, and API endpoints.
+ * Note: DO NOT import this file into Client Components ('use client').
+ * Use '@/lib/contact-utils' instead for client-safe helpers.
  */
 export async function getContactSettings(): Promise<ContactSetting | null> {
   try {
@@ -20,17 +25,3 @@ export async function getContactSettings(): Promise<ContactSetting | null> {
   }
 }
 
-/**
- * Formats a WhatsApp number or link into a valid wa.me URL.
- */
-export function formatWhatsAppUrl(whatsapp?: string | null): string | null {
-  if (!whatsapp) return null
-  const trimmed = whatsapp.trim()
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed
-  }
-  // Strip all non-digit characters
-  const cleanNumber = trimmed.replace(/\D/g, '')
-  if (!cleanNumber) return null
-  return `https://wa.me/${cleanNumber}`
-}

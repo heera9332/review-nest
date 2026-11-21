@@ -2,7 +2,7 @@ import React from 'react'
 import Link from 'next/link'
 import { Logo } from './Logo'
 import type { ContactSetting } from '@/payload-types'
-import { formatWhatsAppUrl } from '@/lib/contact'
+import { formatWhatsAppUrl } from '@/lib/contact-utils'
 import { Mail, Phone, MessageCircle, MapPin, Clock } from 'lucide-react'
 
 interface FooterProps {

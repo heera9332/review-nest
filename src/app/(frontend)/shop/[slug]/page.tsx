@@ -8,6 +8,7 @@ import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
 import { getContactSettings } from '@/lib/contact'
 import { ProductGallery } from '@/components/shop/ProductGallery'
+import { ProductOrderActions } from '@/components/shop/ProductOrderActions'
 import type { Product, Media } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 import {
@@ -157,6 +158,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     product.inventory === null ||
     product.inventory > 0
 
+  const siteUrl = (
+    process.env.SITE_URL ||
+    process.env.NEXT_PUBLIC_SERVER_URL ||
+    'http://localhost:3000'
+  ).replace(/\/+$/, '')
+  const fullProductUrl = `${siteUrl}${getProductUrl(product)}`
+
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
       {/* 1. Header with dynamic Standby Products Menu */}
@@ -268,24 +276,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 )
               })()}
 
-              {/* Action Buttons */}
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <button
-                  type="button"
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
-                >
-                  <span>Order Now</span>
-                  <span className="text-indigo-200">•</span>
-                  <span>{formatProductPrice(product.priceInUSD)}</span>
-                </button>
-                <Link
-                  href="/shop"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-3.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back to Shop</span>
-                </Link>
-              </div>
+              {/* Action Buttons with WhatsApp Order Support */}
+              <ProductOrderActions
+                productTitle={product.title}
+                priceInUSD={product.priceInUSD}
+                sku={product.sku}
+                whatsapp={contactSettings?.whatsapp || contactSettings?.phone}
+                productUrl={fullProductUrl}
+                hasStock={hasStock}
+              />
 
               {/* Trust badges */}
               <div className="mt-8 grid grid-cols-3 gap-2 border-t border-neutral-100 pt-6 text-center text-xs text-neutral-500">
