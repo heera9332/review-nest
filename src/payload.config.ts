@@ -3,6 +3,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
+import { seoPlugin } from '@payloadcms/plugin-seo'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -153,6 +154,32 @@ export default buildConfig({
             ...defaultCollection.fields,
           ],
         }),
+      },
+    }),
+    seoPlugin({
+      collections: [Businesses.slug, 'products'],
+      uploadsCollection: Media.slug,
+      generateTitle: ({ doc }) => {
+        const title = doc?.name || doc?.title
+        return title ? `${title} — ReviewNest` : 'ReviewNest'
+      },
+      generateDescription: ({ doc }) => {
+        if (typeof doc?.description === 'string') return doc.description
+        return ''
+      },
+      generateURL: ({ doc, collectionSlug }) => {
+        const siteUrl = (
+          process.env.SITE_URL ||
+          process.env.NEXT_PUBLIC_SERVER_URL ||
+          'http://localhost:3000'
+        ).replace(/\/+$/, '')
+        if (collectionSlug === Businesses.slug && doc?.slug) {
+          return `${siteUrl}/${doc.slug}`
+        }
+        if (collectionSlug === 'products' && doc?.id) {
+          return `${siteUrl}/products/${doc.id}`
+        }
+        return siteUrl
       },
     }),
     ...(s3Enabled
