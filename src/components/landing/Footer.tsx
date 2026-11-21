@@ -109,24 +109,24 @@ export function Footer({ contactSettings }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <a href="#features" className="hover:text-neutral-900 transition-colors">
+                <Link href="/#features" className="hover:text-neutral-900 transition-colors">
                   Features
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-neutral-900 transition-colors">
+                <Link href="/#how-it-works" className="hover:text-neutral-900 transition-colors">
                   How It Works
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#pricing" className="hover:text-neutral-900 transition-colors">
+                <Link href="/#pricing" className="hover:text-neutral-900 transition-colors">
                   Pricing Plans
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#faq" className="hover:text-neutral-900 transition-colors">
+                <Link href="/#faq" className="hover:text-neutral-900 transition-colors">
                   FAQ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

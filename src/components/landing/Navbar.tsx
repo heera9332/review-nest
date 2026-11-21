@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Menu, X, ArrowRight, ShoppingBag, Package } from 'lucide-react'
 import { Logo } from './Logo'
 import { NAV_LINKS } from './data'
@@ -16,6 +17,60 @@ interface NavbarProps {
 export function Navbar({ products = [] }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false)
+  const pathname = usePathname()
+  const isHomePage = pathname === '/'
+
+  // Smooth scroll to hash anchor on page transition or direct visit
+  useEffect(() => {
+    const handleHashScroll = () => {
+      if (typeof window !== 'undefined' && window.location.hash) {
+        const id = window.location.hash.replace('#', '')
+        const element = document.getElementById(id)
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth' })
+        }
+      }
+    }
+
+    if (typeof window !== 'undefined' && window.location.hash) {
+      handleHashScroll()
+      const timer = setTimeout(handleHashScroll, 150)
+      return () => clearTimeout(timer)
+    }
+
+    window.addEventListener('hashchange', handleHashScroll)
+    return () => {
+      window.removeEventListener('hashchange', handleHashScroll)
+    }
+  }, [pathname])
+
+  const getNavHref = (href: string) => {
+    if (href.startsWith('#')) {
+      return isHomePage ? href : `/${href}`
+    }
+    if (href.startsWith('/#')) {
+      return isHomePage ? href.slice(1) : href
+    }
+    return href
+  }
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    rawHref: string
+  ) => {
+    const isAnchor = rawHref.startsWith('#') || rawHref.startsWith('/#')
+    if (isHomePage && isAnchor) {
+      e.preventDefault()
+      const targetHash = rawHref.startsWith('/#') ? rawHref.slice(1) : rawHref
+      const id = targetHash.replace('#', '')
+      const element = document.getElementById(id)
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' })
+        window.history.pushState(null, '', targetHash)
+      }
+    }
+    setMobileMenuOpen(false)
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-neutral-200/80 bg-white/90 backdrop-blur-md transition-all">
@@ -32,13 +87,14 @@ export function Navbar({ products = [] }: NavbarProps) {
         {/* Desktop Navigation Links + Standby Products Menu */}
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main Navigation">
           {NAV_LINKS.map((link) => (
-            <a
+            <Link
               key={link.label}
-              href={link.href}
+              href={getNavHref(link.href)}
+              onClick={(e) => handleNavClick(e, link.href)}
               className="text-sm font-medium text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
 
           {/* Standby Menu: Dynamic Products rendered via SSR */}
@@ -86,14 +142,14 @@ export function Navbar({ products = [] }: NavbarProps) {
         <div className="border-b border-neutral-200 bg-white px-4 pt-2 pb-6 md:hidden">
           <nav className="flex flex-col space-y-3" aria-label="Mobile Navigation">
             {NAV_LINKS.map((link) => (
-              <a
+              <Link
                 key={link.label}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
+                href={getNavHref(link.href)}
+                onClick={(e) => handleNavClick(e, link.href)}
                 className="rounded-md px-3 py-2 text-base font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
 
             {/* Mobile Shop Accordion / Direct Link */}
