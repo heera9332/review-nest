@@ -27,4 +27,4 @@ We welcome contributions! Please refer to our [CONTRIBUTING.md] for guidelines o
 
 ## 📄 License
 
-This project is licensed under the [License Name] License - see the [LICENSE.md] file for details.
+This project is licensed under the  License - Proprietary (Commercial) see the [LICENSE.md] file for details.
