@@ -124,33 +124,15 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           </div>
         </section>
 
-        {/* Referral Partner Notification Banner if valid shared-by link used */}
-        {validatedSharedBy && (
-          <div className="border-b border-emerald-100 bg-emerald-50/70 py-2.5">
-            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 text-xs font-medium text-emerald-900 sm:px-6 lg:px-8">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>
-                  Ordering through verified team partner: <strong>{validatedSharedBy}</strong>
-                </span>
-              </div>
-              <span className="text-[11px] text-emerald-700 hidden sm:inline">
-                Your order queries will be routed directly to this team number.
-              </span>
-            </div>
-          </div>
-        )}
-
         {/* Product Catalog Section */}
         <section className="py-12 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-neutral-200">
               <div>
-                <h2 className="text-2xl font-bold tracking-tight text-neutral-900">
-                  All Products
-                </h2>
+                <h2 className="text-2xl font-bold tracking-tight text-neutral-900">All Products</h2>
                 <p className="mt-1 text-sm text-neutral-500">
-                  Showing {products.length} {products.length === 1 ? 'product' : 'products'} in stock
+                  Showing {products.length} {products.length === 1 ? 'product' : 'products'} in
+                  stock
                 </p>
               </div>
 

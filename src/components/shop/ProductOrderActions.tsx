@@ -3,13 +3,13 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import {
-  MessageCircle,
   Plus,
   Minus,
   ArrowLeft,
   Sparkles,
   ShieldCheck,
 } from 'lucide-react'
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon'
 import { formatProductPrice } from '@/lib/ecommerce'
 import { buildProductWhatsAppOrderUrl } from '@/lib/contact-utils'
 
@@ -152,7 +152,7 @@ export function ProductOrderActions({
           rel="noopener noreferrer"
           className="flex-1 inline-flex items-center justify-center gap-2.5 rounded-xl bg-emerald-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:scale-[1.01] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
-          <MessageCircle className="h-5 w-5 fill-white/20" />
+          <WhatsAppIcon className="h-5 w-5 fill-current shrink-0" />
           <span>{hasStock ? 'Place Order via WhatsApp' : 'Pre-Order via WhatsApp'}</span>
           <span className="text-emerald-200 font-normal">•</span>
           <span className="font-extrabold">{totalPriceFormatted}</span>

@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { Logo } from './Logo'
 import type { ContactSetting } from '@/payload-types'
 import { formatWhatsAppUrl } from '@/lib/contact-utils'
-import { Mail, Phone, MessageCircle, MapPin, Clock } from 'lucide-react'
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon'
+import { Mail, Phone, MapPin, Clock } from 'lucide-react'
 
 interface FooterProps {
   contactSettings?: ContactSetting | null
@@ -70,7 +71,7 @@ export function Footer({ contactSettings }: FooterProps) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-emerald-600 font-medium hover:text-emerald-700 transition-colors"
                 >
-                  <MessageCircle className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                  <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-500 fill-current shrink-0" />
                   <span>Chat on WhatsApp</span>
                 </a>
               )}
