@@ -2,6 +2,7 @@ import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
+import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -114,6 +115,46 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
+    ecommercePlugin({
+      access: {
+        adminOnlyFieldAccess: ({ req }) => req.user?.role === 'admin',
+        adminOrPublishedStatus: ({ req }) => {
+          if (req.user?.role === 'admin') return true
+          return { _status: { equals: 'published' } }
+        },
+        isAdmin: ({ req }) => req.user?.role === 'admin',
+        isDocumentOwner: ({ req }) => {
+          if (!req.user) return false
+          return { customer: { equals: req.user.id } }
+        },
+        isCustomer: ({ req }) => Boolean(req.user && req.user.role !== 'admin'),
+      },
+      customers: {
+        slug: Users.slug,
+      },
+      products: {
+        productsCollectionOverride: ({ defaultCollection }) => ({
+          ...defaultCollection,
+          admin: {
+            ...defaultCollection.admin,
+            defaultColumns: ['title', ...(defaultCollection.admin?.defaultColumns || [])],
+            useAsTitle: 'title',
+          },
+          fields: [
+            {
+              name: 'title',
+              type: 'text',
+              required: true,
+            },
+            {
+              name: 'description',
+              type: 'richText',
+            },
+            ...defaultCollection.fields,
+          ],
+        }),
+      },
+    }),
     ...(s3Enabled
       ? [
           s3Storage({
