@@ -2,7 +2,7 @@ import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
-import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
+import { ecommercePlugin, USD } from '@payloadcms/plugin-ecommerce'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import path from 'path'
 import { buildConfig, slugField } from 'payload'
@@ -18,6 +18,13 @@ import { ContactSettings } from './globals/ContactSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const INR = {
+  code: 'INR',
+  decimals: 2,
+  label: 'Indian Rupee',
+  symbol: '₹',
+}
 
 const s3Bucket = process.env.S3_BUCKET || ''
 const s3AccessKey = process.env.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY || ''
@@ -119,6 +126,10 @@ export default buildConfig({
   sharp,
   plugins: [
     ecommercePlugin({
+      currencies: {
+        defaultCurrency: 'INR',
+        supportedCurrencies: [INR, USD],
+      },
       access: {
         adminOnlyFieldAccess: ({ req }) => req.user?.role === 'admin',
         adminOrPublishedStatus: ({ req }) => {

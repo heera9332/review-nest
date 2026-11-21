@@ -398,6 +398,8 @@ export interface Variant {
   product: string | Product;
   options: (string | VariantOption)[];
   inventory?: number | null;
+  priceInINREnabled?: boolean | null;
+  priceInINR?: number | null;
   priceInUSDEnabled?: boolean | null;
   priceInUSD?: number | null;
   /**
@@ -476,6 +478,8 @@ export interface Product {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  priceInINREnabled?: boolean | null;
+  priceInINR?: number | null;
   priceInUSDEnabled?: boolean | null;
   priceInUSD?: number | null;
   meta?: {
@@ -544,7 +548,7 @@ export interface Cart {
   purchasedAt?: string | null;
   status?: ('active' | 'purchased' | 'abandoned') | null;
   subtotal?: number | null;
-  currency?: 'USD' | null;
+  currency?: ('INR' | 'USD') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -580,7 +584,7 @@ export interface Order {
   transactions?: (string | Transaction)[] | null;
   status?: OrderStatus;
   amount?: number | null;
-  currency?: 'USD' | null;
+  currency?: ('INR' | 'USD') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -617,7 +621,7 @@ export interface Transaction {
   order?: (string | null) | Order;
   cart?: (string | null) | Cart;
   amount?: number | null;
-  currency?: 'USD' | null;
+  currency?: ('INR' | 'USD') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -912,6 +916,8 @@ export interface VariantsSelect<T extends boolean = true> {
   product?: T;
   options?: T;
   inventory?: T;
+  priceInINREnabled?: T;
+  priceInINR?: T;
   priceInUSDEnabled?: T;
   priceInUSD?: T;
   sku?: T;
@@ -969,6 +975,8 @@ export interface ProductsSelect<T extends boolean = true> {
   enableVariants?: T;
   variantTypes?: T;
   variants?: T;
+  priceInINREnabled?: T;
+  priceInINR?: T;
   priceInUSDEnabled?: T;
   priceInUSD?: T;
   meta?:
@@ -1154,6 +1162,15 @@ export interface ContactSetting {
     facebook?: string | null;
     youtube?: string | null;
   };
+  whatsappOrderNumber?:
+    | {
+        /**
+         * Provide either international phone format (e.g. +1555...) or a direct wa.me link.
+         */
+        number?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1185,6 +1202,12 @@ export interface ContactSettingsSelect<T extends boolean = true> {
         instagram?: T;
         facebook?: T;
         youtube?: T;
+      };
+  whatsappOrderNumber?:
+    | T
+    | {
+        number?: T;
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;

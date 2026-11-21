@@ -144,7 +144,7 @@ export function Navbar({ products = [] }: NavbarProps) {
                         <div className="flex-1 truncate">
                           <p className="truncate font-medium text-neutral-900">{p.title}</p>
                           <p className="font-semibold text-indigo-600">
-                            {formatProductPrice(p.priceInUSD)}
+                            {formatProductPrice(p.priceInINR ?? p.priceInUSD, 'INR')}
                           </p>
                         </div>
                       </Link>

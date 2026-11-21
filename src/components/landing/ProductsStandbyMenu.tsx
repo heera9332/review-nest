@@ -138,7 +138,7 @@ export function ProductsStandbyMenu({ products }: ProductsStandbyMenuProps) {
                         </p>
                         <div className="mt-0.5 flex items-center gap-2 text-xs">
                           <span className="font-bold text-indigo-600">
-                            {formatProductPrice(product.priceInUSD)}
+                            {formatProductPrice(product.priceInINR ?? product.priceInUSD, 'INR')}
                           </span>
                           {product.sku && (
                             <span className="truncate rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">

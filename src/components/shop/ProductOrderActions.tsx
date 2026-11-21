@@ -15,6 +15,7 @@ import { buildProductWhatsAppOrderUrl } from '@/lib/contact-utils'
 
 interface ProductOrderActionsProps {
   productTitle: string
+  priceInINR?: number | null
   priceInUSD?: number | null
   sku?: string | null
   whatsapp?: string | null
@@ -24,6 +25,7 @@ interface ProductOrderActionsProps {
 
 export function ProductOrderActions({
   productTitle,
+  priceInINR,
   priceInUSD,
   sku,
   whatsapp,
@@ -34,12 +36,19 @@ export function ProductOrderActions({
   const [customNote, setCustomNote] = useState('')
   const [isNoteOpen, setIsNoteOpen] = useState(false)
 
-  // Calculate total price if numeric
-  const unitPrice = typeof priceInUSD === 'number' ? priceInUSD : null
+  // Prioritize INR pricing; fall back to USD amount if INR is not set
+  const unitPrice =
+    typeof priceInINR === 'number' && priceInINR !== null
+      ? priceInINR
+      : typeof priceInUSD === 'number' && priceInUSD !== null
+        ? priceInUSD
+        : null
+
+  const currency = 'INR'
   const totalPriceFormatted =
     unitPrice !== null
-      ? formatProductPrice(unitPrice * quantity)
-      : formatProductPrice(priceInUSD)
+      ? formatProductPrice(unitPrice * quantity, currency)
+      : formatProductPrice(null, currency)
 
   // Construct WhatsApp URL
   const whatsappOrderUrl = buildProductWhatsAppOrderUrl({

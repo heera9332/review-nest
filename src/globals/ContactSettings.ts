@@ -83,8 +83,10 @@ export const ContactSettings: GlobalConfig = {
                   type: 'textarea',
                   label: 'Full Formatted Address',
                   admin: {
-                    placeholder: '123 Business Avenue, Suite 400\nSan Francisco, CA 94107\nUnited States',
-                    description: 'Full multi-line address as it should appear in the footer or contact card.',
+                    placeholder:
+                      '123 Business Avenue, Suite 400\nSan Francisco, CA 94107\nUnited States',
+                    description:
+                      'Full multi-line address as it should appear in the footer or contact card.',
                   },
                 },
                 {
@@ -160,7 +162,10 @@ export const ContactSettings: GlobalConfig = {
                       name: 'linkedin',
                       type: 'text',
                       label: 'LinkedIn URL',
-                      admin: { placeholder: 'https://linkedin.com/company/reviewnest', width: '50%' },
+                      admin: {
+                        placeholder: 'https://linkedin.com/company/reviewnest',
+                        width: '50%',
+                      },
                     },
                   ],
                 },
@@ -186,6 +191,30 @@ export const ContactSettings: GlobalConfig = {
                   type: 'text',
                   label: 'YouTube Channel URL',
                   admin: { placeholder: 'https://youtube.com/@reviewnest' },
+                },
+              ],
+            },
+          ],
+        },
+
+        // allowed whatsapp number for order inquiries
+        {
+          label: 'WhatsApp Order Settings',
+
+          fields: [
+            {
+              name: 'whatsappOrderNumber',
+              type: 'array',
+              fields: [
+                {
+                  name: 'number',
+                  type: 'text',
+                  label: 'WhatsApp Number',
+                  admin: {
+                    placeholder: '+15552345678 or https://wa.me/15552345678',
+                    description:
+                      'Provide either international phone format (e.g. +1555...) or a direct wa.me link.',
+                  },
                 },
               ],
             },

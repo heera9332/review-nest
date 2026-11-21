@@ -211,7 +211,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               {/* Price & Stock Row */}
               <div className="mt-4 flex items-center gap-4 border-b border-neutral-100 pb-4">
                 <span className="text-3xl font-black text-indigo-600">
-                  {formatProductPrice(product.priceInUSD)}
+                  {formatProductPrice(product.priceInINR ?? product.priceInUSD, 'INR')}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -279,9 +279,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               {/* Action Buttons with WhatsApp Order Support */}
               <ProductOrderActions
                 productTitle={product.title}
+                priceInINR={product.priceInINR}
                 priceInUSD={product.priceInUSD}
                 sku={product.sku}
-                whatsapp={contactSettings?.whatsapp || contactSettings?.phone}
+                whatsapp={
+                  contactSettings?.whatsappOrderNumber?.[0]?.number ||
+                  contactSettings?.whatsapp ||
+                  contactSettings?.phone
+                }
                 productUrl={fullProductUrl}
                 hasStock={hasStock}
               />
@@ -347,7 +352,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                         {rel.title}
                       </h4>
                       <p className="mt-1 font-bold text-sm text-indigo-600">
-                        {formatProductPrice(rel.priceInUSD)}
+                        {formatProductPrice(rel.priceInINR ?? rel.priceInUSD, 'INR')}
                       </p>
                     </Link>
                   )

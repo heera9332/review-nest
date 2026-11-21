@@ -204,7 +204,7 @@ export default async function ShopPage() {
                           <div>
                             <span className="text-xs text-neutral-400 block">Price</span>
                             <span className="text-lg font-extrabold text-indigo-600">
-                              {formatProductPrice(product.priceInUSD)}
+                              {formatProductPrice(product.priceInINR ?? product.priceInUSD, 'INR')}
                             </span>
                           </div>
 
