@@ -37,7 +37,8 @@ export function Footer({ contactSettings }: FooterProps) {
               <Logo />
             </Link>
             <p className="mt-3.5 max-w-sm text-sm text-neutral-500 leading-relaxed">
-              ReviewNest is a modern multi-tenant SaaS platform helping businesses create branded review destinations and collect genuine customer feedback effortlessly.
+              ReviewNest is a modern multi-tenant SaaS platform helping businesses create branded
+              review destinations and collect genuine customer feedback effortlessly.
             </p>
 
             {/* Global Contact Info (from Global Settings) */}
@@ -165,7 +166,10 @@ export function Footer({ contactSettings }: FooterProps) {
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-600">
               <li>
-                <Link href="/contact" className="hover:text-indigo-600 font-medium transition-colors">
+                <Link
+                  href="/contact"
+                  className="hover:text-indigo-600 font-medium transition-colors"
+                >
                   Contact &amp; Support Page
                 </Link>
               </li>
@@ -177,6 +181,11 @@ export function Footer({ contactSettings }: FooterProps) {
               <li>
                 <Link href="/terms" className="hover:text-neutral-900 transition-colors">
                   Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-neutral-900 transition-colors">
+                  Contact
                 </Link>
               </li>
             </ul>
