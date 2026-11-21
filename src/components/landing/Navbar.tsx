@@ -2,12 +2,20 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { Menu, X, ArrowRight } from 'lucide-react'
+import { Menu, X, ArrowRight, ShoppingBag, Package } from 'lucide-react'
 import { Logo } from './Logo'
 import { NAV_LINKS } from './data'
+import { ProductsStandbyMenu } from './ProductsStandbyMenu'
+import type { Product } from '@/payload-types'
+import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 
-export function Navbar() {
+interface NavbarProps {
+  products?: Product[]
+}
+
+export function Navbar({ products = [] }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileProductsOpen, setMobileProductsOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-neutral-200/80 bg-white/90 backdrop-blur-md transition-all">
@@ -21,7 +29,7 @@ export function Navbar() {
           <Logo />
         </Link>
 
-        {/* Desktop Navigation Links */}
+        {/* Desktop Navigation Links + Standby Products Menu */}
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main Navigation">
           {NAV_LINKS.map((link) => (
             <a
@@ -32,10 +40,20 @@ export function Navbar() {
               {link.label}
             </a>
           ))}
+
+          {/* Standby Menu: Dynamic Products rendered via SSR */}
+          <ProductsStandbyMenu products={products} />
         </nav>
 
         {/* Desktop CTA actions */}
         <div className="hidden items-center gap-3.5 md:flex">
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-indigo-600 transition-colors"
+          >
+            <ShoppingBag className="h-3.5 w-3.5 text-indigo-600" />
+            <span>Store</span>
+          </Link>
           <Link
             href="/login"
             className="text-sm font-medium text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded px-2.5 py-1.5"
@@ -77,6 +95,72 @@ export function Navbar() {
                 {link.label}
               </a>
             ))}
+
+            {/* Mobile Shop Accordion / Direct Link */}
+            <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3">
+              <div className="flex items-center justify-between">
+                <Link
+                  href="/shop"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 text-sm font-semibold text-neutral-900 hover:text-indigo-600"
+                >
+                  <ShoppingBag className="h-4 w-4 text-indigo-600" />
+                  <span>ReviewNest Shop</span>
+                </Link>
+                {products.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileProductsOpen(!mobileProductsOpen)}
+                    className="text-xs font-medium text-indigo-600 underline"
+                  >
+                    {mobileProductsOpen ? 'Hide' : `View (${products.length})`}
+                  </button>
+                )}
+              </div>
+
+              {mobileProductsOpen && products.length > 0 && (
+                <div className="mt-2.5 flex flex-col gap-2 border-t border-neutral-200/60 pt-2.5">
+                  {products.slice(0, 4).map((p) => {
+                    const img = getProductImageUrl(p.featuredImage)
+                    return (
+                      <Link
+                        key={p.id}
+                        href={getProductUrl(p)}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg bg-white p-2 text-xs hover:bg-indigo-50/50"
+                      >
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-neutral-100">
+                          {img ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={img}
+                              alt={p.title}
+                              className="h-full w-full rounded object-cover"
+                            />
+                          ) : (
+                            <Package className="h-4 w-4 text-neutral-400" />
+                          )}
+                        </div>
+                        <div className="flex-1 truncate">
+                          <p className="truncate font-medium text-neutral-900">{p.title}</p>
+                          <p className="font-semibold text-indigo-600">
+                            {formatProductPrice(p.priceInUSD)}
+                          </p>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                  <Link
+                    href="/shop"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="mt-1 text-center text-xs font-semibold text-indigo-600 hover:underline"
+                  >
+                    Browse full shop catalog &rarr;
+                  </Link>
+                </div>
+              )}
+            </div>
+
             <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-neutral-100">
               <Link
                 href="/login"

@@ -4,7 +4,7 @@ import { getPayload } from 'payload'
 import React from 'react'
 import config from '@/payload.config'
 
-import { Navbar } from '@/components/landing/Navbar'
+import { Header } from '@/components/landing/Header'
 import { Hero } from '@/components/landing/Hero'
 import { ValueProposition } from '@/components/landing/ValueProposition'
 import { Features } from '@/components/landing/Features'
@@ -40,7 +40,7 @@ export default async function HomePage() {
       )}
 
       {/* 1. Navigation */}
-      <Navbar />
+      <Header />
 
       <main className="flex-grow">
         {/* 2. Hero Section */}
