@@ -86,4 +86,24 @@ describe('PublicReviewView Session & Shuffle Removal', () => {
     seen = JSON.parse(sessionStorage.getItem(sessionKey)!)
     expect(seen.length).toBe(1)
   })
+
+  it('renders initialPromptIndex from server directly without delay and registers it in session', () => {
+    // Render with initialPromptIndex 1 ('rev-2')
+    render(<PublicReviewView business={mockBusiness} initialPromptIndex={1} />)
+
+    // Verify textarea has review 2 pre-filled immediately
+    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+    expect(textarea.value).toBe('Review Number 2: Great friendly staff!')
+
+    // Verify suggestion button indicates ready in notes
+    expect(screen.getByText(/Ready in your notes/i)).toBeDefined()
+
+    // Verify session storage and cookie are populated with rev-2
+    const sessionKey = `rn_seen_prompts_${mockBusiness.id}_en`
+    const stored = sessionStorage.getItem(sessionKey)
+    expect(stored).toBeDefined()
+    const seen = JSON.parse(stored!)
+    expect(seen).toContain('rev-2')
+    expect(document.cookie).toContain(sessionKey)
+  })
 })

@@ -410,7 +410,7 @@ describe('SMTP and Nodemailer Integration', () => {
           email: vendorEmail,
           password: vendorPassword,
           // role omitted intentionally to verify default role is vendor
-        },
+        } as any,
       })
 
       expect(newUser).toBeDefined()

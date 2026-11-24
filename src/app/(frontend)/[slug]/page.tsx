@@ -1,7 +1,7 @@
 import React from 'react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { headers as getHeaders } from 'next/headers.js'
+import { headers as getHeaders, cookies as getCookies } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import {
@@ -192,5 +192,45 @@ export default async function PublicBusinessPage({ params }: PageProps) {
     bannerUrl,
   }
 
-  return <PublicReviewView business={businessData} isPreview={!isVerified && canPreview} />
+  // Saved reviews random selection per session without repetition
+  const allSavedReviews = businessDoc.savedReviews || []
+  const availableLocales = Array.from(new Set(allSavedReviews.map((r) => r.locale).filter(Boolean)))
+  const defaultLocale = availableLocales.length > 0 ? availableLocales[0] : 'en'
+  const filteredPrompts = allSavedReviews.filter((r) =>
+    availableLocales.length > 0 ? r.locale === defaultLocale : true,
+  )
+
+  let initialPromptIndex = 0
+  if (filteredPrompts.length > 0) {
+    let seenIdentifiers: string[] = []
+    try {
+      const cookieStore = await getCookies()
+      const sessionCookieKey = `rn_seen_prompts_${businessDoc.id}_${defaultLocale}`
+      const storedCookie = cookieStore.get(sessionCookieKey)?.value
+      if (storedCookie) {
+        seenIdentifiers = JSON.parse(decodeURIComponent(storedCookie))
+      }
+    } catch {
+      // ignore cookie read errors in restricted contexts
+    }
+
+    const unseenPrompts = filteredPrompts
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !seenIdentifiers.includes(item.id || item.review))
+
+    if (unseenPrompts.length > 0) {
+      const randomCandidate = unseenPrompts[Math.floor(Math.random() * unseenPrompts.length)]
+      initialPromptIndex = randomCandidate.index
+    } else {
+      initialPromptIndex = Math.floor(Math.random() * filteredPrompts.length)
+    }
+  }
+
+  return (
+    <PublicReviewView
+      business={businessData}
+      isPreview={!isVerified && canPreview}
+      initialPromptIndex={initialPromptIndex}
+    />
+  )
 }

@@ -55,12 +55,14 @@ interface PublicReviewViewProps {
   business: PublicBusinessData
   isEmbed?: boolean
   isPreview?: boolean
+  initialPromptIndex?: number
 }
 
 export function PublicReviewView({
   business,
   isEmbed = false,
   isPreview = false,
+  initialPromptIndex,
 }: PublicReviewViewProps) {
   const primaryColor = business.settings?.primaryColor || '#1a73e8'
   const showRatingStars = business.settings?.showRatingStars !== false
@@ -68,7 +70,6 @@ export function PublicReviewView({
 
   const [rating, setRating] = useState(5)
   const [hoverRating, setHoverRating] = useState<number | null>(null)
-  const [reviewText, setReviewText] = useState('')
   const [copiedReview, setCopiedReview] = useState(false)
   const [copiedPageLink, setCopiedPageLink] = useState(false)
   const [redirectNotice, setRedirectNotice] = useState<string | null>(null)
@@ -84,8 +85,18 @@ export function PublicReviewView({
     availableLocales.length > 0 ? r.locale === selectedLocale : true,
   )
 
+  const defaultPromptIndex =
+    typeof initialPromptIndex === 'number' &&
+    initialPromptIndex >= 0 &&
+    initialPromptIndex < filteredPrompts.length
+      ? initialPromptIndex
+      : 0
+
   // Index of the randomly displayed saved review
-  const [currentPromptIndex, setCurrentPromptIndex] = useState<number>(0)
+  const [currentPromptIndex, setCurrentPromptIndex] = useState<number>(defaultPromptIndex)
+  const [reviewText, setReviewText] = useState<string>(
+    () => filteredPrompts[defaultPromptIndex]?.review || '',
+  )
 
   // Track page view and QR scan in our internal analytics system:
   // Count views once per browser session per business, avoiding counts on every page refresh
@@ -150,7 +161,29 @@ export function PublicReviewView({
       .filter(({ item }) => !seenIdentifiers.includes(item.id || item.review))
 
     let chosenIndex: number
-    if (unseenPrompts.length > 0) {
+
+    // If an initial candidate from the server exists for default locale and hasn't been shown yet, prioritize it
+    const isDefaultLocale =
+      selectedLocale === (availableLocales.length > 0 ? availableLocales[0] : 'en')
+    const initialCandidate =
+      isDefaultLocale &&
+      typeof initialPromptIndex === 'number' &&
+      initialPromptIndex >= 0 &&
+      initialPromptIndex < filteredPrompts.length
+        ? initialPromptIndex
+        : null
+
+    if (
+      initialCandidate !== null &&
+      !seenIdentifiers.includes(
+        filteredPrompts[initialCandidate].id || filteredPrompts[initialCandidate].review,
+      )
+    ) {
+      chosenIndex = initialCandidate
+      seenIdentifiers.push(
+        filteredPrompts[chosenIndex].id || filteredPrompts[chosenIndex].review,
+      )
+    } else if (unseenPrompts.length > 0) {
       // Pick a random unshown prompt
       const randomCandidate = unseenPrompts[Math.floor(Math.random() * unseenPrompts.length)]
       chosenIndex = randomCandidate.index
@@ -167,6 +200,8 @@ export function PublicReviewView({
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem(sessionKey, JSON.stringify(seenIdentifiers))
+        // Persist session cookie so server-side rendering on refresh also respects the non-repeating session
+        document.cookie = `${sessionKey}=${encodeURIComponent(JSON.stringify(seenIdentifiers))}; path=/; SameSite=Lax`
       } catch {
         // ignore storage access errors
       }
@@ -174,7 +209,7 @@ export function PublicReviewView({
 
     setCurrentPromptIndex(chosenIndex)
     setReviewText(filteredPrompts[chosenIndex].review)
-  }, [business.id, selectedLocale, filteredPrompts.length])
+  }, [business.id, selectedLocale, filteredPrompts.length, initialPromptIndex])
 
   const currentPrompt = filteredPrompts[currentPromptIndex] || filteredPrompts[0]
 
