@@ -15,6 +15,7 @@ import { Businesses } from './collections/Businesses'
 import { Analytics } from './collections/Analytics'
 import { ReviewImports } from './collections/ReviewImports'
 import { ContactSettings } from './globals/ContactSettings'
+import { NotificationSettings } from './globals/NotificationSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -114,7 +115,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Businesses, Analytics, ReviewImports],
-  globals: [ContactSettings],
+  globals: [ContactSettings, NotificationSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

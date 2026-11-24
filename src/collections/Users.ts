@@ -1,5 +1,9 @@
 import type { CollectionConfig } from 'payload'
-import { sendWelcomeEmail } from '@/lib/email'
+import {
+  sendWelcomeEmail,
+  sendAdminNewUserEmail,
+  getAdminNotificationEmails,
+} from '@/lib/email'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -87,9 +91,14 @@ export const Users: CollectionConfig = {
   hooks: {
     beforeChange: [
       ({ req, data, operation }) => {
-        if (operation === 'create' && data?.password) {
-          req.context = req.context || {}
-          req.context.rawSignupPassword = data.password
+        if (operation === 'create') {
+          if (!data.role) {
+            data.role = 'vendor'
+          }
+          if (data?.password) {
+            req.context = req.context || {}
+            req.context.rawSignupPassword = data.password
+          }
         }
         return data
       },
@@ -102,7 +111,8 @@ export const Users: CollectionConfig = {
             doc.name ||
             ((doc as Record<string, unknown>).displayName as string) ||
             doc.email.split('@')[0]
-          // Fire and forget welcome email
+
+          // Send welcome email with password to the new user
           void sendWelcomeEmail({
             email: doc.email,
             name: userName,
@@ -112,6 +122,26 @@ export const Users: CollectionConfig = {
               `[Welcome Email] Failed to send welcome email to ${doc.email}: ${err}`
             )
           })
+
+          // Notify administrators on their configured notification email
+          void (async () => {
+            try {
+              const adminEmails = await getAdminNotificationEmails(req.payload)
+              if (adminEmails.length > 0) {
+                await sendAdminNewUserEmail({
+                  adminEmails,
+                  userName,
+                  userEmail: doc.email,
+                  userRole: doc.role || 'vendor',
+                  userId: String(doc.id),
+                })
+              }
+            } catch (err) {
+              req.payload?.logger?.error?.(
+                `[Admin Notification] Failed to notify admin of new user: ${err}`
+              )
+            }
+          })()
         }
       },
     ],
@@ -166,7 +196,7 @@ export const Users: CollectionConfig = {
           value: 'vendor',
         },
       ],
-      defaultValue: 'subscriber',
+      defaultValue: 'vendor',
       required: true,
       saveToJWT: true,
       access: {

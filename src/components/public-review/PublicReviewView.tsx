@@ -14,7 +14,6 @@ import {
   Globe,
   Sparkles,
   Share2,
-  Shuffle,
 } from 'lucide-react'
 import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
 import { trackEvent } from '@/lib/track'
@@ -118,32 +117,64 @@ export function PublicReviewView({
     }
   }, [business.id, business.slug, isEmbed])
 
-  // Pick one saved review at random on mount or when locale changes
+  // Pick one saved review at random without repeating within the current browser session
   useEffect(() => {
-    if (filteredPrompts.length > 0) {
-      const randomIdx = Math.floor(Math.random() * filteredPrompts.length)
-      setCurrentPromptIndex(randomIdx)
-      setReviewText(filteredPrompts[randomIdx].review)
-    } else {
+    if (filteredPrompts.length === 0) {
       setReviewText('')
+      return
     }
-  }, [selectedLocale, filteredPrompts.length])
 
-  // Shuffle to another random review prompt
-  const handleShufflePrompt = (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault()
-      e.stopPropagation()
+    if (filteredPrompts.length === 1) {
+      setCurrentPromptIndex(0)
+      setReviewText(filteredPrompts[0].review)
+      return
     }
-    if (filteredPrompts.length <= 1) return
 
-    let nextIdx = Math.floor(Math.random() * filteredPrompts.length)
-    if (nextIdx === currentPromptIndex) {
-      nextIdx = (currentPromptIndex + 1) % filteredPrompts.length
+    const sessionKey = `rn_seen_prompts_${business.id}_${selectedLocale}`
+    let seenIdentifiers: string[] = []
+
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = sessionStorage.getItem(sessionKey)
+        if (stored) {
+          seenIdentifiers = JSON.parse(stored)
+        }
+      } catch {
+        // ignore storage access errors
+      }
     }
-    setCurrentPromptIndex(nextIdx)
-    setReviewText(filteredPrompts[nextIdx].review)
-  }
+
+    // Filter prompts that haven't been shown in this session yet
+    const unseenPrompts = filteredPrompts
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !seenIdentifiers.includes(item.id || item.review))
+
+    let chosenIndex: number
+    if (unseenPrompts.length > 0) {
+      // Pick a random unshown prompt
+      const randomCandidate = unseenPrompts[Math.floor(Math.random() * unseenPrompts.length)]
+      chosenIndex = randomCandidate.index
+      seenIdentifiers.push(
+        randomCandidate.item.id || randomCandidate.item.review,
+      )
+    } else {
+      // All prompts have been shown in this session: reset cycle and pick a random one
+      chosenIndex = Math.floor(Math.random() * filteredPrompts.length)
+      const chosenItem = filteredPrompts[chosenIndex]
+      seenIdentifiers = [chosenItem.id || chosenItem.review]
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.setItem(sessionKey, JSON.stringify(seenIdentifiers))
+      } catch {
+        // ignore storage access errors
+      }
+    }
+
+    setCurrentPromptIndex(chosenIndex)
+    setReviewText(filteredPrompts[chosenIndex].review)
+  }, [business.id, selectedLocale, filteredPrompts.length])
 
   const currentPrompt = filteredPrompts[currentPromptIndex] || filteredPrompts[0]
 
@@ -436,11 +467,6 @@ export function PublicReviewView({
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
                       <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                       Suggested Review
-                      {filteredPrompts.length > 1 && (
-                        <span className="text-[10px] font-normal text-neutral-400">
-                          ({currentPromptIndex + 1} of {filteredPrompts.length})
-                        </span>
-                      )}
                     </span>
 
                     <div className="flex items-center gap-2">
@@ -462,19 +488,6 @@ export function PublicReviewView({
                             </button>
                           ))}
                         </div>
-                      )}
-
-                      {/* Shuffle button if more than 1 prompt */}
-                      {filteredPrompts.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={handleShufflePrompt}
-                          className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition shadow-2xs cursor-pointer"
-                          title="Show another random review suggestion"
-                        >
-                          <Shuffle className="h-3 w-3 text-indigo-600" />
-                          <span>Shuffle</span>
-                        </button>
                       )}
                     </div>
                   </div>
@@ -502,15 +515,6 @@ export function PublicReviewView({
                         ) : (
                           <span className="text-neutral-400 group-hover:text-indigo-600 transition">
                             Tap to apply suggestion
-                          </span>
-                        )}
-
-                        {filteredPrompts.length > 1 && (
-                          <span
-                            onClick={handleShufflePrompt}
-                            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-indigo-600 transition cursor-pointer"
-                          >
-                            <Shuffle className="h-2.5 w-2.5" /> Next idea
                           </span>
                         )}
                       </div>

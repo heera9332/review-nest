@@ -4,6 +4,7 @@ import {
   sendBusinessVerifiedEmail,
   sendAdminNewBusinessNotification,
   getBaseSiteUrl,
+  getAdminNotificationEmails,
 } from '@/lib/email'
 
 export const Businesses: CollectionConfig = {
@@ -121,29 +122,25 @@ export const Businesses: CollectionConfig = {
         // 1. Send email to admin after a new business is added
         if (operation === 'create' && doc) {
           try {
-            let adminEmails: string[] = []
-            try {
-              const admins = await req.payload.find({
-                collection: 'users',
-                where: {
-                  role: { equals: 'admin' },
-                },
-                limit: 10,
-                req,
-              })
-              adminEmails = admins.docs
-                .map((a) => a.email)
-                .filter((e): e is string => Boolean(e))
-            } catch {
-              // ignore
-            }
+            let adminEmails = await getAdminNotificationEmails(req.payload)
 
-            const fallbackAdmin =
-              process.env.ADMIN_EMAIL ||
-              process.env.MAIL_FROM_ADDRESS ||
-              process.env.MAIL_USERNAME
-            if (adminEmails.length === 0 && fallbackAdmin) {
-              adminEmails.push(fallbackAdmin)
+            // If no global notification setting or env fallback found, query admin users as fallback
+            if (adminEmails.length === 0) {
+              try {
+                const admins = await req.payload.find({
+                  collection: 'users',
+                  where: {
+                    role: { equals: 'admin' },
+                  },
+                  limit: 10,
+                  req,
+                })
+                adminEmails = admins.docs
+                  .map((a) => a.email)
+                  .filter((e): e is string => Boolean(e))
+              } catch {
+                // ignore
+              }
             }
 
             let ownerName: string | undefined = undefined

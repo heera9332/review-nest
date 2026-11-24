@@ -123,9 +123,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'contact-settings': ContactSetting;
+    'notification-settings': NotificationSetting;
   };
   globalsSelect: {
     'contact-settings': ContactSettingsSelect<false> | ContactSettingsSelect<true>;
+    'notification-settings': NotificationSettingsSelect<false> | NotificationSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1175,6 +1177,38 @@ export interface ContactSetting {
   createdAt?: string | null;
 }
 /**
+ * Configure administrative notification recipients and email delivery preferences.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-settings".
+ */
+export interface NotificationSetting {
+  id: string;
+  /**
+   * Primary email address where administrative notifications (e.g. new business registrations, new vendor signups) will be sent.
+   */
+  adminEmail?: string | null;
+  /**
+   * Optional additional email addresses to receive administrative notifications.
+   */
+  additionalAdminEmails?:
+    | {
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Send an email notification to admin when a new business is registered.
+   */
+  notifyOnNewBusiness?: boolean | null;
+  /**
+   * Send an email notification to admin when a new vendor user is registered.
+   */
+  notifyOnNewVendor?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contact-settings_select".
  */
@@ -1209,6 +1243,24 @@ export interface ContactSettingsSelect<T extends boolean = true> {
         number?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-settings_select".
+ */
+export interface NotificationSettingsSelect<T extends boolean = true> {
+  adminEmail?: T;
+  additionalAdminEmails?:
+    | T
+    | {
+        email?: T;
+        id?: T;
+      };
+  notifyOnNewBusiness?: T;
+  notifyOnNewVendor?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

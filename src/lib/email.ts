@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from 'nodemailer'
 import type SMTPTransport from 'nodemailer/lib/smtp-transport'
+import type { Payload } from 'payload'
 
 export interface SmtpConfig {
   host: string
@@ -527,6 +528,161 @@ ${adminPanelUrl}
 
 Preview:
 ${publicPreviewUrl}
+  `.trim()
+
+  return sendEmail({
+    to: adminEmails,
+    subject,
+    html,
+    text,
+  })
+}
+
+/**
+ * Retrieves configured admin notification email addresses from the NotificationSettings global.
+ * Falls back to environment variables if no email is configured.
+ */
+export async function getAdminNotificationEmails(payload: Payload): Promise<string[]> {
+  const emails: string[] = []
+  try {
+    const settings = await payload.findGlobal({
+      slug: 'notification-settings' as any,
+      overrideAccess: true,
+    })
+    if (settings && typeof settings === 'object') {
+      const typed = settings as {
+        adminEmail?: string | null
+        additionalAdminEmails?: Array<{ email?: string | null }> | null
+      }
+      if (typed.adminEmail && typeof typed.adminEmail === 'string' && typed.adminEmail.trim()) {
+        emails.push(typed.adminEmail.trim())
+      }
+      if (Array.isArray(typed.additionalAdminEmails)) {
+        for (const item of typed.additionalAdminEmails) {
+          if (item?.email && typeof item.email === 'string' && item.email.trim()) {
+            emails.push(item.email.trim())
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore lookup error
+  }
+
+  // Fallback to environment variables if no global admin email configured
+  if (emails.length === 0) {
+    const fallback =
+      process.env.ADMIN_EMAIL ||
+      process.env.MAIL_FROM_ADDRESS ||
+      process.env.MAIL_USERNAME
+    if (fallback) {
+      emails.push(fallback.trim())
+    }
+  }
+
+  return Array.from(new Set(emails.filter(Boolean)))
+}
+
+/* ==========================================================================
+ * 4. Admin Notification Email (after new vendor user added)
+ * ========================================================================== */
+
+export interface AdminNewUserEmailParams {
+  adminEmails: string | string[]
+  userName: string
+  userEmail: string
+  userRole?: string
+  userId?: string
+  siteUrl?: string
+}
+
+/**
+ * Sends a notification email to administrators when a new user/vendor is created.
+ */
+export async function sendAdminNewUserEmail({
+  adminEmails,
+  userName,
+  userEmail,
+  userRole = 'vendor',
+  userId,
+  siteUrl = getBaseSiteUrl(),
+}: AdminNewUserEmailParams) {
+  const cleanSiteUrl = siteUrl.replace(/\/+$/, '')
+  const adminPanelUrl = userId
+    ? `${cleanSiteUrl}/admin/collections/users/${userId}`
+    : `${cleanSiteUrl}/admin/collections/users`
+  const subject = `[New User Added] ${userName} (${userRole}) registered on ReviewNest`
+
+  const html = `
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>New User Added</title>
+      </head>
+      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f9fafb; margin: 0; padding: 24px; color: #111827;">
+        <table width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr>
+            <td align="center">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
+                <tr>
+                  <td style="padding: 24px 32px 18px 32px; background: #1e293b; text-align: center;">
+                    <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">ReviewNest Administration</h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 32px;">
+                    <h2 style="margin-top: 0; margin-bottom: 12px; font-size: 19px; font-weight: 600; color: #111827;">New User Added: ${userName}</h2>
+                    <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 22px; color: #4b5563;">
+                      A new user with the <strong>${userRole}</strong> role has been registered on ReviewNest.
+                    </p>
+
+                    <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; margin: 20px 0; border: 1px solid #e2e8f0;">
+                      <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 14px; font-weight: 600; color: #0f172a;">User Details</h3>
+                      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="font-size: 13px; line-height: 24px; color: #334155;">
+                        <tr>
+                          <td style="padding: 4px 0; font-weight: 600; width: 140px; color: #64748b;">Full Name:</td>
+                          <td style="padding: 4px 0; font-weight: 600; color: #0f172a;">${userName}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 4px 0; font-weight: 600; color: #64748b;">Email:</td>
+                          <td style="padding: 4px 0;">${userEmail}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 4px 0; font-weight: 600; color: #64748b;">Role:</td>
+                          <td style="padding: 4px 0; text-transform: capitalize;">${userRole}</td>
+                        </tr>
+                      </table>
+                    </div>
+
+                    <table border="0" cellspacing="0" cellpadding="0" style="margin: 28px 0;">
+                      <tr>
+                        <td align="center" style="border-radius: 8px; background-color: #4f46e5;">
+                          <a href="${adminPanelUrl}" target="_blank" style="font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; display: inline-block;">
+                            View in Admin Panel
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+  `
+
+  const text = `
+New User Added on ReviewNest: ${userName} (${userEmail})
+
+Role: ${userRole}
+Email: ${userEmail}
+
+View in Admin Panel:
+${adminPanelUrl}
   `.trim()
 
   return sendEmail({
