@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { LayoutDashboard, Building2, UserCog, Store, Layers } from 'lucide-react'
+import { LayoutDashboard, Building2, UserCog, Store, Layers, ShieldCheck } from 'lucide-react'
 
 import { NavMain } from '@/components/nav-main'
 import { NavBusinesses, SidebarBusinessItem } from '@/components/nav-businesses'
@@ -11,11 +11,13 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarRail } from '@/component
 export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   businesses?: SidebarBusinessItem[]
   totalBusinessesCount?: number
+  isAdmin?: boolean
 }
 
 export function AppSidebar({
   businesses = [],
   totalBusinessesCount,
+  isAdmin = false,
   ...props
 }: AppSidebarProps) {
   // Navigation for vendor users linking directly to pages
@@ -40,6 +42,15 @@ export function AppSidebar({
       url: '/dashboard/account',
       icon: <UserCog className="size-4" />,
     },
+    ...(isAdmin
+      ? [
+          {
+            title: 'Admin Panel',
+            url: '/admin',
+            icon: <ShieldCheck className="size-4 text-purple-600" />,
+          },
+        ]
+      : []),
   ]
 
   return (

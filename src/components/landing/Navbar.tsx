@@ -3,22 +3,50 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X, ArrowRight, ShoppingBag, Package } from 'lucide-react'
+import { Menu, X, ArrowRight, ShoppingBag, Package, ShieldCheck } from 'lucide-react'
 import { Logo } from './Logo'
 import { NAV_LINKS } from './data'
 import { ProductsStandbyMenu } from './ProductsStandbyMenu'
 import type { Product } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 
-interface NavbarProps {
-  products?: Product[]
+export interface NavbarUser {
+  email?: string
+  role?: string
+  name?: string
 }
 
-export function Navbar({ products = [] }: NavbarProps) {
+interface NavbarProps {
+  products?: Product[]
+  user?: NavbarUser | null
+}
+
+export function Navbar({ products = [], user: initialUser = null }: NavbarProps) {
+  const [currentUser, setCurrentUser] = useState<NavbarUser | null>(initialUser)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false)
   const pathname = usePathname()
   const isHomePage = pathname === '/'
+
+  // Keep client session in sync with active Payload login
+  useEffect(() => {
+    if (!initialUser) {
+      fetch('/api/users/me')
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.user) {
+            setCurrentUser({
+              email: data.user.email,
+              role: data.user.role,
+              name: data.user.name,
+            })
+          }
+        })
+        .catch(() => {})
+    } else {
+      setCurrentUser(initialUser)
+    }
+  }, [initialUser])
 
   // Smooth scroll to hash anchor on page transition or direct visit
   useEffect(() => {
@@ -110,19 +138,42 @@ export function Navbar({ products = [] }: NavbarProps) {
             <ShoppingBag className="h-3.5 w-3.5 text-indigo-600" />
             <span>Store</span>
           </Link>
-          <Link
-            href="/login"
-            className="text-sm font-medium text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded px-2.5 py-1.5"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/signup"
-            className="group inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
-          >
-            Get Started
-            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-          </Link>
+          {currentUser ? (
+            <>
+              {currentUser.role === 'admin' && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-indigo-700" />
+                  <span>Admin Panel</span>
+                </Link>
+              )}
+              <Link
+                href="/dashboard"
+                className="group inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+              >
+                <span>Dashboard</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-sm font-medium text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded px-2.5 py-1.5"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/signup"
+                className="group inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+              >
+                Get Started
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile menu toggle button */}
@@ -218,20 +269,43 @@ export function Navbar({ products = [] }: NavbarProps) {
             </div>
 
             <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-neutral-100">
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center rounded-lg border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/signup"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 shadow-xs"
-              >
-                Get Started
-              </Link>
+              {currentUser ? (
+                <>
+                  {currentUser.role === 'admin' && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full text-center rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+                    >
+                      Admin Panel
+                    </Link>
+                  )}
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 shadow-xs"
+                  >
+                    Go to Dashboard &rarr;
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center rounded-lg border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href="/signup"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 shadow-xs"
+                  >
+                    Get Started
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         </div>

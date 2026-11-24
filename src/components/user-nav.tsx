@@ -12,18 +12,20 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ExternalLink, LogOut, Building2, LayoutDashboard, Settings } from 'lucide-react'
+import { ExternalLink, LogOut, Building2, LayoutDashboard, Settings, ShieldCheck } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export interface UserNavProps {
   user?: {
     name?: string | null
     email?: string | null
     avatar?: string | null
+    role?: string | null
   } | null
 }
 
 export function UserNav({ user }: UserNavProps) {
-  const displayName = user?.name || user?.email?.split('@')[0] || 'Vendor'
+  const displayName = user?.name || user?.email?.split('@')[0] || (user?.role === 'admin' ? 'Administrator' : 'Vendor')
   const email = user?.email || 'vendor@reviewnest.com'
   const initials =
     displayName
@@ -31,7 +33,7 @@ export function UserNav({ user }: UserNavProps) {
       .map((n) => n[0])
       .join('')
       .toUpperCase()
-      .slice(0, 2) || 'VD'
+      .slice(0, 2) || (user?.role === 'admin' ? 'AD' : 'VD')
 
   const handleLogout = async () => {
     try {
@@ -62,8 +64,15 @@ export function UserNav({ user }: UserNavProps) {
             <div className="flex flex-col space-y-1">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold leading-none text-foreground">{displayName}</p>
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
-                  Vendor
+                <span
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-[10px] font-medium capitalize',
+                    user?.role === 'admin'
+                      ? 'bg-purple-100 text-purple-800'
+                      : 'bg-indigo-50 text-indigo-700',
+                  )}
+                >
+                  {user?.role || 'Vendor'}
                 </span>
               </div>
               <p className="text-[11px] leading-none text-muted-foreground truncate">{email}</p>
@@ -74,6 +83,13 @@ export function UserNav({ user }: UserNavProps) {
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
+          {user?.role === 'admin' && (
+            <DropdownMenuItem render={<Link href="/admin" />}>
+              <ShieldCheck className="mr-2 h-4 w-4 text-purple-600" />
+              <span>Payload Admin Panel</span>
+            </DropdownMenuItem>
+          )}
+
           <DropdownMenuItem render={<Link href="/dashboard" />}>
             <LayoutDashboard className="mr-2 h-4 w-4 text-muted-foreground" />
             <span>Dashboard</span>

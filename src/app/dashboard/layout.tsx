@@ -89,7 +89,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <TooltipProvider>
           <SidebarProvider>
             {/* Sidebar with Businesses and total count indicator */}
-            <AppSidebar businesses={businesses} totalBusinessesCount={totalCount} />
+            <AppSidebar
+              businesses={businesses}
+              totalBusinessesCount={totalCount}
+              isAdmin={user.role === 'admin'}
+            />
 
             <SidebarInset>
               {/* Sticky Dashboard Header */}

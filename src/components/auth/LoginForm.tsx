@@ -1,8 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -18,10 +18,38 @@ import { Loader2, AlertCircle } from 'lucide-react'
 
 export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectParam = searchParams.get('redirect')
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [checkingSession, setCheckingSession] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Synchronize with active Payload session on client:
+  // If user is already authenticated (e.g. logged into Payload admin),
+  // automatically redirect without forcing them to re-enter credentials.
+  useEffect(() => {
+    let active = true
+    fetch('/api/users/me')
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.user) {
+          const destination = redirectParam || '/dashboard'
+          router.replace(destination)
+        } else if (active) {
+          setCheckingSession(false)
+        }
+      })
+      .catch(() => {
+        if (active) setCheckingSession(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [redirectParam, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -41,8 +69,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) 
         throw new Error(data?.errors?.[0]?.message || 'Invalid email or password.')
       }
 
-      // Successful login -> Navigate to vendor dashboard
-      router.push('/dashboard')
+      // Successful login -> Navigate to target destination
+      const destination = redirectParam || '/dashboard'
+      router.push(destination)
       router.refresh()
     } catch (err: unknown) {
       const msg =
@@ -51,6 +80,15 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) 
     } finally {
       setLoading(false)
     }
+  }
+
+  if (checkingSession) {
+    return (
+      <div className={cn('flex flex-col items-center justify-center p-8', className)} {...props}>
+        <Loader2 className="h-6 w-6 animate-spin text-indigo-600 mb-2" />
+        <p className="text-xs text-muted-foreground">Checking authentication session...</p>
+      </div>
+    )
   }
 
   return (
