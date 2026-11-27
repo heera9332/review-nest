@@ -15,7 +15,7 @@ Reviewnest is an application built with Payload CMS, designed for [briefly descr
 1. Clone the repository: `git clone [repository-url]`
 2. Navigate to the directory: `cd reviewnest`
 3. Install dependencies: `npm install` or `yarn install`
-4. Set up environment variables (e.g., `.env` file).
+4. Set up environment variables (e.g., `.env` file)
 
 ## 🚀 Usage
 
