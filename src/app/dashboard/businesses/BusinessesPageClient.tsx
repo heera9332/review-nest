@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Clock,
   Layers,
+  MessageSquareHeart,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -839,6 +840,13 @@ export function BusinessesPageClient({
                             >
                               <Layers className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
                               <span>Bulk Import Reviews</span>
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                              render={<Link href={`/dashboard/reviews?business=${b.id}`} />}
+                            >
+                              <MessageSquareHeart className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                              <span>Customer Feedback ({b.stats?.internalReviews || 0})</span>
                             </DropdownMenuItem>
 
                             <DropdownMenuItem onClick={() => setQrModalBusiness(b)}>

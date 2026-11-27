@@ -167,9 +167,10 @@ export default async function DashboardPage({
               views: doc.stats.views ?? 0,
               googleClicks: doc.stats.googleClicks ?? 0,
               qrScans: doc.stats.qrScans ?? 0,
+              internalReviews: doc.stats.internalReviews ?? 0,
               lastVisitedAt: doc.stats.lastVisitedAt || null,
             }
-          : { views: 0, googleClicks: 0, qrScans: 0, lastVisitedAt: null },
+          : { views: 0, googleClicks: 0, qrScans: 0, internalReviews: 0, lastVisitedAt: null },
         logoUrl,
         bannerUrl,
         updatedAt: doc.updatedAt,

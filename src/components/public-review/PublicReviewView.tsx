@@ -14,6 +14,10 @@ import {
   Globe,
   Sparkles,
   Share2,
+  MessageSquareHeart,
+  Loader2,
+  AlertCircle,
+  Send,
 } from 'lucide-react'
 import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
 import { trackEvent } from '@/lib/track'
@@ -56,6 +60,7 @@ interface PublicReviewViewProps {
   isEmbed?: boolean
   isPreview?: boolean
   initialPromptIndex?: number
+  initialRating?: number
 }
 
 export function PublicReviewView({
@@ -63,16 +68,33 @@ export function PublicReviewView({
   isEmbed = false,
   isPreview = false,
   initialPromptIndex,
+  initialRating = 5,
 }: PublicReviewViewProps) {
   const primaryColor = business.settings?.primaryColor || '#1a73e8'
   const showRatingStars = business.settings?.showRatingStars !== false
   const showDescription = business.settings?.showDescription !== false
 
-  const [rating, setRating] = useState(5)
+  const normalizedInitialRating =
+    typeof initialRating === 'number' && initialRating >= 1 && initialRating <= 5
+      ? Math.round(initialRating)
+      : 5
+
+  const [rating, setRating] = useState(normalizedInitialRating)
   const [hoverRating, setHoverRating] = useState<number | null>(null)
   const [copiedReview, setCopiedReview] = useState(false)
   const [copiedPageLink, setCopiedPageLink] = useState(false)
   const [redirectNotice, setRedirectNotice] = useState<string | null>(null)
+
+  // Internal feedback state (triggered when rating < 4)
+  const [feedbackText, setFeedbackText] = useState('')
+  const [customerName, setCustomerName] = useState('')
+  const [customerEmail, setCustomerEmail] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false)
+  const [feedbackError, setFeedbackError] = useState<string | null>(null)
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false)
+
+  const isInternalFeedbackMode = showRatingStars && rating < 4
 
   // Locales for saved review templates
   const allSavedReviews = business.savedReviews || []
@@ -251,6 +273,10 @@ export function PublicReviewView({
 
   const handleRatingSelect = (selectedStar: number) => {
     setRating(selectedStar)
+    setFeedbackError(null)
+    if (selectedStar >= 4) {
+      setFeedbackSubmitted(false)
+    }
     trackEvent({
       businessId: business.id,
       slug: business.slug,
@@ -259,6 +285,57 @@ export function PublicReviewView({
       source: isEmbed ? 'embed' : 'web',
       locale: selectedLocale,
     })
+  }
+
+  // Handle Internal Feedback Submission (when stars < 4)
+  const handleSubmitInternalFeedback = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setFeedbackError(null)
+
+    if (!feedbackText.trim()) {
+      setFeedbackError('Please share your feedback so we can improve.')
+      return
+    }
+
+    setFeedbackSubmitting(true)
+    try {
+      let source: 'web' | 'embed' | 'qr' = isEmbed ? 'embed' : 'web'
+      if (!isEmbed && typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search)
+        if (urlParams.get('source') === 'qr' || urlParams.get('ref') === 'qr') {
+          source = 'qr'
+        }
+      }
+
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: business.id,
+          slug: business.slug,
+          rating,
+          feedback: feedbackText.trim(),
+          customerName: customerName.trim() || undefined,
+          customerEmail: customerEmail.trim() || undefined,
+          customerPhone: customerPhone.trim() || undefined,
+          source,
+          locale: selectedLocale,
+        }),
+      })
+
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data?.error || 'Failed to submit feedback. Please try again.')
+      }
+
+      setFeedbackSubmitted(true)
+    } catch (err: unknown) {
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Something went wrong while saving your feedback.',
+      )
+    } finally {
+      setFeedbackSubmitting(false)
+    }
   }
 
   // Handle CTA Click: Copy review to clipboard and open Google Review link
@@ -495,167 +572,319 @@ export function PublicReviewView({
                 </div>
               )}
 
-              {/* Single Random Saved Review Suggestion */}
-              {currentPrompt && (
+              {/* Internal Feedback System (shown when rating < 4 stars) */}
+              {isInternalFeedbackMode ? (
                 <div className="mt-5 border-t border-neutral-200/60 pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
-                      <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                      Suggested Review
-                    </span>
+                  {feedbackSubmitted ? (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 text-center space-y-2.5">
+                      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                        <CheckCircle2 className="h-6 w-6" />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-emerald-950">
+                        Thank you for your feedback!
+                      </h3>
+                      <p className="text-xs text-emerald-800 leading-relaxed max-w-sm mx-auto">
+                        Your {rating}-star feedback has been saved and sent directly to{' '}
+                        <strong>{business.name}</strong>&apos;s team so we can address it promptly.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFeedbackSubmitted(false)
+                          setFeedbackText('')
+                          setCustomerName('')
+                          setCustomerEmail('')
+                          setCustomerPhone('')
+                          setFeedbackError(null)
+                        }}
+                        className="mt-1 inline-flex items-center justify-center rounded-lg border border-emerald-300 bg-white px-3.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50 transition cursor-pointer"
+                      >
+                        Submit another response
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmitInternalFeedback} className="space-y-3.5">
+                      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-950">
+                        <MessageSquareHeart className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                        <div>
+                          <p className="font-semibold">
+                            We&apos;d love to make this right
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-amber-800 leading-relaxed">
+                            Share your feedback privately with {business.name}. Your message goes
+                            directly to our management team.
+                          </p>
+                        </div>
+                      </div>
 
-                    <div className="flex items-center gap-2">
-                      {/* Locale tabs if more than 1 locale */}
-                      {availableLocales.length > 1 && (
-                        <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
-                          {availableLocales.map((loc) => (
-                            <button
-                              key={loc}
-                              type="button"
-                              onClick={() => setSelectedLocale(loc)}
-                              className={`rounded-md px-2 py-0.5 uppercase font-medium transition cursor-pointer ${
-                                selectedLocale === loc
-                                  ? 'bg-neutral-900 text-white'
-                                  : 'text-neutral-500 hover:text-neutral-900'
-                              }`}
-                            >
-                              {loc}
-                            </button>
-                          ))}
+                      {feedbackError && (
+                        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <span>{feedbackError}</span>
                         </div>
                       )}
-                    </div>
-                  </div>
 
-                  {/* Single Prompt Card */}
-                  <div className="mt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectPrompt(currentPrompt.review)}
-                      className={`group relative flex w-full flex-col items-start rounded-xl border p-3.5 text-left text-xs transition cursor-pointer ${
-                        reviewText === currentPrompt.review
-                          ? 'border-indigo-500 bg-indigo-50/70 text-indigo-950 font-medium shadow-2xs ring-1 ring-indigo-500/20'
-                          : 'border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
-                      }`}
-                    >
-                      <p className="line-clamp-3 leading-relaxed italic">
-                        &ldquo;{currentPrompt.review}&rdquo;
-                      </p>
-                      <div className="mt-2 flex w-full items-center justify-between text-[11px]">
-                        {reviewText === currentPrompt.review ? (
-                          <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
-                            <Check className="h-3 w-3" />
-                            Ready in your notes
-                          </span>
-                        ) : (
-                          <span className="text-neutral-400 group-hover:text-indigo-600 transition">
-                            Tap to apply suggestion
-                          </span>
-                        )}
+                      <div>
+                        <label
+                          htmlFor="internal-feedback"
+                          className="block text-xs font-medium text-neutral-700 mb-1.5"
+                        >
+                          Tell us what went wrong or how we can improve *
+                        </label>
+                        <textarea
+                          id="internal-feedback"
+                          rows={4}
+                          required
+                          value={feedbackText}
+                          onChange={(e) => setFeedbackText(e.target.value)}
+                          placeholder="Please describe your experience so we can follow up and resolve it..."
+                          className="w-full resize-none rounded-xl border border-neutral-200 bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        />
                       </div>
-                    </button>
-                  </div>
-                </div>
-              )}
 
-              {/* Editable Review Textarea */}
-              <div className="mt-4">
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="customer-review" className="text-xs font-medium text-neutral-700">
-                    Your Review Notes (Optional):
-                  </label>
-                  {reviewText && (
-                    <button
-                      type="button"
-                      onClick={handleCopyReview}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
-                    >
-                      {copiedReview ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-600" />
-                          <span className="text-emerald-600">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span>Copy Text</span>
-                        </>
-                      )}
-                    </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor="customer-name"
+                            className="block text-[11px] font-medium text-neutral-600 mb-1"
+                          >
+                            Your Name (Optional)
+                          </label>
+                          <input
+                            id="customer-name"
+                            type="text"
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            placeholder="John Doe"
+                            className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="customer-email"
+                            className="block text-[11px] font-medium text-neutral-600 mb-1"
+                          >
+                            Email (Optional)
+                          </label>
+                          <input
+                            id="customer-email"
+                            type="email"
+                            value={customerEmail}
+                            onChange={(e) => setCustomerEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="customer-phone"
+                          className="block text-[11px] font-medium text-neutral-600 mb-1"
+                        >
+                          Phone Number (Optional)
+                        </label>
+                        <input
+                          id="customer-phone"
+                          type="tel"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          placeholder="+1 (555) 000-0000"
+                          className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={feedbackSubmitting}
+                        className="group relative flex w-full items-center justify-center gap-2 rounded-xl py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                        style={{ backgroundColor: primaryColor }}
+                      >
+                        {feedbackSubmitting ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Submitting Feedback...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="h-4 w-4" />
+                            <span>Submit Private Feedback</span>
+                          </>
+                        )}
+                      </button>
+
+                      <p className="text-center text-[11px] text-neutral-400">
+                        Submitted directly to {business.name} — never posted publicly.
+                      </p>
+                    </form>
                   )}
                 </div>
+              ) : (
+                <>
+                  {/* Single Random Saved Review Suggestion */}
+                  {currentPrompt && (
+                    <div className="mt-5 border-t border-neutral-200/60 pt-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
+                          <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                          Suggested Review
+                        </span>
 
-                <textarea
-                  id="customer-review"
-                  rows={3}
-                  value={reviewText}
-                  onChange={(e) => setReviewText(e.target.value)}
-                  placeholder="Tap the suggestion above or write your experience here. We'll copy it for you when you proceed to Google!"
-                  className="w-full resize-none rounded-xl border border-neutral-200 bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                />
-              </div>
-
-              {/* Toast / Notice banner when Google Review button is clicked */}
-              {redirectNotice && (
-                <div className="mt-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 animate-in fade-in">
-                  <div className="flex items-start gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-                    <div className="flex-1 space-y-1">
-                      <p className="font-semibold">{redirectNotice}</p>
-                      <p className="text-[11px] text-emerald-700">
-                        Didn&apos;t open automatically?{' '}
-                        <a
-                          href={getGoogleReviewDestinationUrl(
-                            business.googleReviewUrl,
-                            reviewText.trim(),
+                        <div className="flex items-center gap-2">
+                          {/* Locale tabs if more than 1 locale */}
+                          {availableLocales.length > 1 && (
+                            <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
+                              {availableLocales.map((loc) => (
+                                <button
+                                  key={loc}
+                                  type="button"
+                                  onClick={() => setSelectedLocale(loc)}
+                                  className={`rounded-md px-2 py-0.5 uppercase font-medium transition cursor-pointer ${
+                                    selectedLocale === loc
+                                      ? 'bg-neutral-900 text-white'
+                                      : 'text-neutral-500 hover:text-neutral-900'
+                                  }`}
+                                >
+                                  {loc}
+                                </button>
+                              ))}
+                            </div>
                           )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium underline hover:text-emerald-900"
+                        </div>
+                      </div>
+
+                      {/* Single Prompt Card */}
+                      <div className="mt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectPrompt(currentPrompt.review)}
+                          className={`group relative flex w-full flex-col items-start rounded-xl border p-3.5 text-left text-xs transition cursor-pointer ${
+                            reviewText === currentPrompt.review
+                              ? 'border-indigo-500 bg-indigo-50/70 text-indigo-950 font-medium shadow-2xs ring-1 ring-indigo-500/20'
+                              : 'border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
+                          }`}
                         >
-                          Click here to open Google Reviews &rarr;
-                        </a>
-                      </p>
+                          <p className="line-clamp-3 leading-relaxed italic">
+                            &ldquo;{currentPrompt.review}&rdquo;
+                          </p>
+                          <div className="mt-2 flex w-full items-center justify-between text-[11px]">
+                            {reviewText === currentPrompt.review ? (
+                              <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
+                                <Check className="h-3 w-3" />
+                                Ready in your notes
+                              </span>
+                            ) : (
+                              <span className="text-neutral-400 group-hover:text-indigo-600 transition">
+                                Tap to apply suggestion
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      </div>
                     </div>
+                  )}
+
+                  {/* Editable Review Textarea */}
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="customer-review" className="text-xs font-medium text-neutral-700">
+                        Your Review Notes (Optional):
+                      </label>
+                      {reviewText && (
+                        <button
+                          type="button"
+                          onClick={handleCopyReview}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                        >
+                          {copiedReview ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" />
+                              <span className="text-emerald-600">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              <span>Copy Text</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    <textarea
+                      id="customer-review"
+                      rows={3}
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      placeholder="Tap the suggestion above or write your experience here. We'll copy it for you when you proceed to Google!"
+                      className="w-full resize-none rounded-xl border border-neutral-200 bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    />
                   </div>
-                </div>
+
+                  {/* Toast / Notice banner when Google Review button is clicked */}
+                  {redirectNotice && (
+                    <div className="mt-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 animate-in fade-in">
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                        <div className="flex-1 space-y-1">
+                          <p className="font-semibold">{redirectNotice}</p>
+                          <p className="text-[11px] text-emerald-700">
+                            Didn&apos;t open automatically?{' '}
+                            <a
+                              href={getGoogleReviewDestinationUrl(
+                                business.googleReviewUrl,
+                                reviewText.trim(),
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium underline hover:text-emerald-900"
+                            >
+                              Click here to open Google Reviews &rarr;
+                            </a>
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Primary CTA: Continue to Google Reviews */}
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={handleOpenGoogle}
+                      className="group relative flex w-full items-center justify-center gap-2.5 rounded-xl py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:opacity-95 active:scale-[0.99] cursor-pointer"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      {/* Official Google G Logo */}
+                      <svg className="h-4 w-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                        />
+                      </svg>
+                      <span>Review Us on Google</span>
+                      <ExternalLink className="h-4 w-4 opacity-80 group-hover:opacity-100 transition" />
+                    </button>
+
+                    <p className="mt-2 text-center text-[11px] text-neutral-400">
+                      Directly opens Google Business Review in a new tab.
+                    </p>
+                  </div>
+                </>
               )}
-
-              {/* Primary CTA: Continue to Google Reviews */}
-              <div className="mt-4">
-                <button
-                  type="button"
-                  onClick={handleOpenGoogle}
-                  className="group relative flex w-full items-center justify-center gap-2.5 rounded-xl py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:opacity-95 active:scale-[0.99] cursor-pointer"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  {/* Official Google G Logo */}
-                  <svg className="h-4 w-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
-                  </svg>
-                  <span>Review Us on Google</span>
-                  <ExternalLink className="h-4 w-4 opacity-80 group-hover:opacity-100 transition" />
-                </button>
-
-                <p className="mt-2 text-center text-[11px] text-neutral-400">
-                  Directly opens Google Business Review in a new tab.
-                </p>
-              </div>
             </div>
 
             {/* 4. Business Contact Info Strip */}

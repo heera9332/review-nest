@@ -13,6 +13,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Businesses } from './collections/Businesses'
 import { Analytics } from './collections/Analytics'
+import { Reviews } from './collections/Reviews'
 import { ReviewImports } from './collections/ReviewImports'
 import { ContactSettings } from './globals/ContactSettings'
 import { NotificationSettings } from './globals/NotificationSettings'
@@ -114,7 +115,7 @@ export default buildConfig({
       beforeDashboard: ['./components/admin/AnalyticsDashboardWidget#AnalyticsDashboardWidget'],
     },
   },
-  collections: [Users, Media, Businesses, Analytics, ReviewImports],
+  collections: [Users, Media, Businesses, Analytics, Reviews, ReviewImports],
   globals: [ContactSettings, NotificationSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

@@ -54,6 +54,7 @@ export interface BusinessFormData {
     views?: number | null
     googleClicks?: number | null
     qrScans?: number | null
+    internalReviews?: number | null
     lastVisitedAt?: string | null
   } | null
   logo?: string | { id: string; url?: string } | null

@@ -692,3 +692,134 @@ ${adminPanelUrl}
     text,
   })
 }
+
+/* ==========================================================================
+ * 5. Business Owner Notification (new internal feedback < 4 stars)
+ * ========================================================================== */
+
+export interface InternalFeedbackEmailParams {
+  to: string
+  businessName: string
+  businessId: string
+  rating: number
+  feedback: string
+  customerName?: string
+  customerEmail?: string
+  customerPhone?: string
+  siteUrl?: string
+}
+
+/**
+ * Escapes HTML special characters to prevent injection in email templates.
+ */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * Sends a notification email to the business owner when a customer submits internal feedback.
+ */
+export async function sendInternalFeedbackNotification({
+  to,
+  businessName,
+  rating,
+  feedback,
+  customerName,
+  customerEmail,
+  customerPhone,
+  siteUrl = getBaseSiteUrl(),
+}: InternalFeedbackEmailParams) {
+  const cleanSiteUrl = siteUrl.replace(/\/+$/, '')
+  const dashboardReviewsUrl = `${cleanSiteUrl}/dashboard/reviews`
+  const safeBusinessName = escapeHtml(businessName)
+  const safeFeedback = escapeHtml(feedback).replace(/\n/g, '<br />')
+  const safeName = customerName ? escapeHtml(customerName) : 'Anonymous customer'
+  const safeEmail = customerEmail ? escapeHtml(customerEmail) : 'Not provided'
+  const safePhone = customerPhone ? escapeHtml(customerPhone) : 'Not provided'
+  const subject = `[Internal Feedback] ${rating}★ feedback received for "${businessName}"`
+
+  const html = `
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>New Internal Feedback</title>
+      </head>
+      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f9fafb; margin: 0; padding: 24px; color: #111827;">
+        <table width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr>
+            <td align="center">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 580px; background-color: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden;">
+                <tr>
+                  <td style="padding: 24px 32px; background: #dc2626; text-align: center;">
+                    <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700;">New Private Customer Feedback</h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 28px 32px;">
+                    <p style="margin: 0 0 16px 0; font-size: 14px; color: #4b5563;">
+                      A customer rated <strong>${safeBusinessName}</strong> <strong>${rating} out of 5 stars</strong> and was routed to your internal feedback system instead of Google Reviews.
+                    </p>
+                    <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin: 16px 0;">
+                      <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #991b1b;">Customer Feedback</p>
+                      <p style="margin: 0; font-size: 14px; line-height: 22px; color: #1f2937;">${safeFeedback}</p>
+                    </div>
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="font-size: 13px; line-height: 22px; color: #374151; margin: 16px 0;">
+                      <tr>
+                        <td style="padding: 3px 0; font-weight: 600; width: 120px; color: #6b7280;">Customer:</td>
+                        <td style="padding: 3px 0;">${safeName}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 3px 0; font-weight: 600; color: #6b7280;">Email:</td>
+                        <td style="padding: 3px 0;">${safeEmail}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 3px 0; font-weight: 600; color: #6b7280;">Phone:</td>
+                        <td style="padding: 3px 0;">${safePhone}</td>
+                      </tr>
+                    </table>
+                    <table border="0" cellspacing="0" cellpadding="0" style="margin: 24px 0 8px 0;">
+                      <tr>
+                        <td align="center" style="border-radius: 8px; background-color: #4f46e5;">
+                          <a href="${dashboardReviewsUrl}" target="_blank" style="font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 8px; display: inline-block;">
+                            View Feedback in Dashboard
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+  `
+
+  const text = `
+New Internal Feedback for "${businessName}" (${rating}/5 stars)
+
+Feedback:
+${feedback}
+
+Customer: ${customerName || 'Anonymous customer'}
+Email: ${customerEmail || 'Not provided'}
+Phone: ${customerPhone || 'Not provided'}
+
+Manage feedback in your dashboard: ${dashboardReviewsUrl}
+  `.trim()
+
+  return sendEmail({
+    to,
+    subject,
+    html,
+    text,
+  })
+}

@@ -6,7 +6,7 @@
 export interface TrackEventParams {
   businessId: string
   slug?: string
-  event: 'view' | 'google_click' | 'qr_scan' | 'rating'
+  event: 'view' | 'google_click' | 'qr_scan' | 'rating' | 'internal_feedback'
   rating?: number
   source?: string
   locale?: string

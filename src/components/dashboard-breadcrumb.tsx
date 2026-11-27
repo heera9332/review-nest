@@ -18,6 +18,7 @@ export function DashboardBreadcrumb() {
   const isBusinesses = pathname.startsWith('/dashboard/businesses')
   const isNewBusiness = pathname === '/dashboard/businesses/new'
   const isEditBusiness = pathname.startsWith('/dashboard/businesses/') && pathname.endsWith('/edit')
+  const isReviews = pathname.startsWith('/dashboard/reviews')
   const isAccount = pathname.startsWith('/dashboard/account')
 
   return (
@@ -57,6 +58,10 @@ export function DashboardBreadcrumb() {
             ) : isBusinesses ? (
               <BreadcrumbItem>
                 <BreadcrumbPage className="truncate">Businesses</BreadcrumbPage>
+              </BreadcrumbItem>
+            ) : isReviews ? (
+              <BreadcrumbItem>
+                <BreadcrumbPage className="truncate">Customer Feedback</BreadcrumbPage>
               </BreadcrumbItem>
             ) : isAccount ? (
               <BreadcrumbItem>

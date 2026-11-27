@@ -778,6 +778,10 @@ export async function AnalyticsDashboardWidget(props: {
                   eventBadgeBg = '#fef3c7'
                   eventBadgeColor = '#d97706'
                   eventLabel = `⭐ ${e.rating || 5} Stars`
+                } else if (e.event === 'internal_feedback') {
+                  eventBadgeBg = '#fee2e2'
+                  eventBadgeColor = '#dc2626'
+                  eventLabel = `Feedback (${e.rating || 1}★)`
                 }
 
                 return (

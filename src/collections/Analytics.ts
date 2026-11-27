@@ -44,6 +44,7 @@ export const Analytics: CollectionConfig = {
         { label: 'Google Redirect', value: 'google_click' },
         { label: 'QR Scan', value: 'qr_scan' },
         { label: 'Star Rating', value: 'rating' },
+        { label: 'Internal Feedback', value: 'internal_feedback' },
       ],
     },
     {

@@ -431,6 +431,14 @@ export const Businesses: CollectionConfig = {
           },
         },
         {
+          name: 'internalReviews',
+          type: 'number',
+          defaultValue: 0,
+          admin: {
+            readOnly: true,
+          },
+        },
+        {
           name: 'lastVisitedAt',
           type: 'date',
           admin: {
@@ -438,6 +446,16 @@ export const Businesses: CollectionConfig = {
           },
         },
       ],
+    },
+    {
+      name: 'reviews',
+      type: 'join',
+      collection: 'reviews',
+      on: 'business',
+      admin: {
+        allowCreate: false,
+        defaultColumns: ['rating', 'customerName', 'feedback', 'status', 'createdAt'],
+      },
     },
   ],
 

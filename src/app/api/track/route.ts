@@ -13,7 +13,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing businessId or slug' }, { status: 400 })
     }
 
-    if (!event || !['view', 'google_click', 'qr_scan', 'rating'].includes(event)) {
+    if (
+      !event ||
+      !['view', 'google_click', 'qr_scan', 'rating', 'internal_feedback'].includes(event)
+    ) {
       return NextResponse.json({ error: 'Invalid event type' }, { status: 400 })
     }
 

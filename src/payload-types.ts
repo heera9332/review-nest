@@ -76,6 +76,7 @@ export interface Config {
     media: Media;
     businesses: Business;
     analytics: Analytics;
+    reviews: Review;
     'review-imports': ReviewImport;
     addresses: Address;
     variants: Variant;
@@ -91,6 +92,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    businesses: {
+      reviews: 'reviews';
+    };
     variantTypes: {
       options: 'variantOptions';
     };
@@ -103,6 +107,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     businesses: BusinessesSelect<false> | BusinessesSelect<true>;
     analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'review-imports': ReviewImportsSelect<false> | ReviewImportsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     variants: VariantsSelect<false> | VariantsSelect<true>;
@@ -272,7 +277,13 @@ export interface Business {
     views?: number | null;
     googleClicks?: number | null;
     qrScans?: number | null;
+    internalReviews?: number | null;
     lastVisitedAt?: string | null;
+  };
+  reviews?: {
+    docs?: (string | Review)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
   };
   meta?: {
     title?: string | null;
@@ -287,12 +298,34 @@ export interface Business {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: string;
+  business: string | Business;
+  rating: number;
+  feedback: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  source?: ('web' | 'embed' | 'qr') | null;
+  locale?: string | null;
+  status: 'new' | 'reviewed' | 'resolved';
+  /**
+   * Private notes from the business owner or administrator regarding this feedback.
+   */
+  ownerNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics".
  */
 export interface Analytics {
   id: string;
   business: string | Business;
-  event: 'view' | 'google_click' | 'qr_scan' | 'rating';
+  event: 'view' | 'google_click' | 'qr_scan' | 'rating' | 'internal_feedback';
   rating?: number | null;
   source?: string | null;
   locale?: string | null;
@@ -668,6 +701,10 @@ export interface PayloadLockedDocument {
         value: string | Analytics;
       } | null)
     | ({
+        relationTo: 'reviews';
+        value: string | Review;
+      } | null)
+    | ({
         relationTo: 'review-imports';
         value: string | ReviewImport;
       } | null)
@@ -838,8 +875,10 @@ export interface BusinessesSelect<T extends boolean = true> {
         views?: T;
         googleClicks?: T;
         qrScans?: T;
+        internalReviews?: T;
         lastVisitedAt?: T;
       };
+  reviews?: T;
   meta?:
     | T
     | {
@@ -862,6 +901,24 @@ export interface AnalyticsSelect<T extends boolean = true> {
   locale?: T;
   userAgent?: T;
   referrer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  business?: T;
+  rating?: T;
+  feedback?: T;
+  customerName?: T;
+  customerEmail?: T;
+  customerPhone?: T;
+  source?: T;
+  locale?: T;
+  status?: T;
+  ownerNotes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
