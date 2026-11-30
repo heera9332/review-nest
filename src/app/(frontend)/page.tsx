@@ -15,6 +15,7 @@ import { Pricing } from '@/components/landing/Pricing'
 import { Faq } from '@/components/landing/Faq'
 import { FinalCta } from '@/components/landing/FinalCta'
 import { Footer } from '@/components/landing/Footer'
+import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
 
 export default async function HomePage() {
   const headers = await getHeaders()
@@ -72,6 +73,9 @@ export default async function HomePage() {
 
       {/* 10. Footer */}
       <Footer contactSettings={contactSettings} />
+
+      {/* Floating WhatsApp Support */}
+      <FloatingWhatsAppSupport contactSettings={contactSettings} />
     </div>
   )
 }

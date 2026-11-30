@@ -151,3 +151,52 @@ export function buildProductWhatsAppOrderUrl({
   const separator = baseUrl.includes('?') ? '&' : '?'
   return `${baseUrl}${separator}text=${encodeURIComponent(lines.join('\n'))}`
 }
+
+/**
+ * Resolves the best available WhatsApp contact from global ContactSettings,
+ * prioritizing the dedicated WhatsApp field, then team WhatsApp order numbers, then phone.
+ */
+export function resolveSupportWhatsApp(contactSettings?: {
+  whatsapp?: string | null
+  whatsappOrderNumber?: AllowedWhatsAppOrderNumber[] | null
+  phone?: string | null
+} | null): string | null {
+  const candidates = [
+    contactSettings?.whatsapp,
+    contactSettings?.whatsappOrderNumber?.[0]?.number,
+    contactSettings?.phone,
+  ]
+
+  for (const candidate of candidates) {
+    if (formatWhatsAppUrl(candidate)) {
+      return candidate!
+    }
+  }
+
+  return null
+}
+
+/**
+ * Builds a general WhatsApp support URL with an optional pre-filled greeting message.
+ */
+export function buildWhatsAppSupportUrl({
+  whatsapp,
+  message = 'Hello ReviewNest Support! I have a question and need assistance.',
+}: {
+  whatsapp?: string | null
+  message?: string
+} = {}): string {
+  const fallbackNumber =
+    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+    process.env.WHATSAPP_NUMBER ||
+    '15552345678'
+  const baseUrl = formatWhatsAppUrl(whatsapp) || `https://wa.me/${fallbackNumber}`
+
+  const trimmedMessage = message.trim()
+  if (!trimmedMessage) {
+    return baseUrl
+  }
+
+  const separator = baseUrl.includes('?') ? '&' : '?'
+  return `${baseUrl}${separator}text=${encodeURIComponent(trimmedMessage)}`
+}

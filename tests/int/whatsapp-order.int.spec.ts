@@ -2,10 +2,14 @@ import { describe, it, expect } from 'vitest'
 import {
   formatWhatsAppUrl,
   buildProductWhatsAppOrderUrl,
+  buildWhatsAppSupportUrl,
+  resolveSupportWhatsApp,
   resolveValidSharedByNumber,
 } from '@/lib/contact-utils'
 import {
   formatWhatsAppUrl as reExportedFormat,
+  buildWhatsAppSupportUrl as reExportedSupportUrl,
+  resolveSupportWhatsApp as reExportedResolveSupport,
   resolveValidSharedByNumber as reExportedResolve,
 } from '@/lib/contact'
 import { formatProductPrice, getProductDisplayPrice } from '@/lib/ecommerce'
@@ -183,6 +187,56 @@ describe('WhatsApp Order Inquiry & Pricing Builder', () => {
       expect(textParam).toContain('*Price:* ₹999.00')
       expect(textParam).not.toContain('*SKU:*')
       expect(textParam).not.toContain('*Customer Note / Details:*')
+    })
+  })
+
+  describe('resolveSupportWhatsApp & buildWhatsAppSupportUrl', () => {
+    it('re-exports support helpers from @/lib/contact', () => {
+      expect(reExportedFormat).toBe(formatWhatsAppUrl)
+      expect(reExportedResolve).toBe(resolveValidSharedByNumber)
+      expect(reExportedSupportUrl).toBe(buildWhatsAppSupportUrl)
+      expect(reExportedResolveSupport).toBe(resolveSupportWhatsApp)
+    })
+
+    it('resolves support WhatsApp prioritizing whatsapp, then whatsappOrderNumber, then phone', () => {
+      expect(
+        resolveSupportWhatsApp({
+          whatsapp: '+91 98765 43210',
+          whatsappOrderNumber: [{ number: '8085589371' }],
+          phone: '+1 555 234 5678',
+        })
+      ).toBe('+91 98765 43210')
+
+      expect(
+        resolveSupportWhatsApp({
+          whatsapp: '',
+          whatsappOrderNumber: [{ number: '8085589371' }],
+          phone: '+1 555 234 5678',
+        })
+      ).toBe('8085589371')
+
+      expect(
+        resolveSupportWhatsApp({
+          whatsapp: null,
+          whatsappOrderNumber: [],
+          phone: '+1 555 234 5678',
+        })
+      ).toBe('+1 555 234 5678')
+
+      expect(resolveSupportWhatsApp(null)).toBeNull()
+    })
+
+    it('builds a WhatsApp support URL with pre-filled support greeting', () => {
+      const url = buildWhatsAppSupportUrl({ whatsapp: '8085589371' })
+      expect(url).toContain('https://wa.me/918085589371?text=')
+      const textParam = new URL(url).searchParams.get('text')
+      expect(textParam).toBe('Hello ReviewNest Support! I have a question and need assistance.')
+    })
+
+    it('falls back gracefully when no whatsapp is configured', () => {
+      const url = buildWhatsAppSupportUrl({ message: 'Need help' })
+      expect(url).toContain('https://wa.me/')
+      expect(new URL(url).searchParams.get('text')).toBe('Need help')
     })
   })
 })

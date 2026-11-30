@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
+import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
 import { getContactSettings, resolveValidSharedByNumber } from '@/lib/contact'
 import type { Product } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
@@ -273,6 +274,9 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
       {/* Footer */}
       <Footer contactSettings={contactSettings} />
+
+      {/* Floating WhatsApp Support */}
+      <FloatingWhatsAppSupport contactSettings={contactSettings} whatsapp={validatedSharedBy} />
     </div>
   )
 }

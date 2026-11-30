@@ -6,6 +6,8 @@ import type { ContactSetting } from '@/payload-types'
 export {
   formatWhatsAppUrl,
   buildProductWhatsAppOrderUrl,
+  buildWhatsAppSupportUrl,
+  resolveSupportWhatsApp,
   resolveValidSharedByNumber,
 } from './contact-utils'
 export type { AllowedWhatsAppOrderNumber } from './contact-utils'

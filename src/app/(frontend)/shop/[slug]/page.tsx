@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
+import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
 import { getContactSettings, resolveValidSharedByNumber } from '@/lib/contact'
 import { ProductGallery } from '@/components/shop/ProductGallery'
 import { ProductOrderActions } from '@/components/shop/ProductOrderActions'
@@ -411,6 +412,12 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
 
       {/* Footer */}
       <Footer contactSettings={contactSettings} />
+
+      {/* Floating WhatsApp Support */}
+      <FloatingWhatsAppSupport
+        contactSettings={contactSettings}
+        whatsapp={activeWhatsAppRecipient}
+      />
     </div>
   )
 }

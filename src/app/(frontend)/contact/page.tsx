@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
+import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
 import { getContactSettings, formatWhatsAppUrl } from '@/lib/contact'
 import {
   Mail,
@@ -286,6 +287,9 @@ export default async function ContactPage() {
 
       {/* Footer with Global Contact Info */}
       <Footer contactSettings={contact} />
+
+      {/* Floating WhatsApp Support */}
+      <FloatingWhatsAppSupport contactSettings={contact} />
     </div>
   )
 }

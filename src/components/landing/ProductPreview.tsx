@@ -268,13 +268,6 @@ export function ProductPreview() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <span>Multi-tenant permissions active</span>
             </div>
-            <Link
-              href="/admin"
-              className="font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
-            >
-              Open Full Admin Panel
-              <ArrowUpRight className="h-3 w-3" />
-            </Link>
           </div>
         </div>
       </div>
