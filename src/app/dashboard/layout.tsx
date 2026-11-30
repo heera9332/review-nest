@@ -14,6 +14,8 @@ import { DashboardBreadcrumb } from '@/components/dashboard-breadcrumb'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
+import { getContactSettings } from '@/lib/contact'
 import { ExternalLink } from 'lucide-react'
 
 const inter = Inter({
@@ -42,15 +44,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect('/login?redirect=/dashboard')
   }
 
-  // Query vendor's businesses for sidebar: count total and load only the top recent items
+  // Query vendor's businesses for sidebar and global contact settings
   let businesses: { id: string; name: string; slug: string; status?: string }[] = []
   let totalCount = 0
+  let contactSettings: Awaited<ReturnType<typeof getContactSettings>> = null
 
   try {
     const where: Where | undefined =
       user.role === 'admin' ? undefined : { owner: { equals: user.id } }
 
-    const [countRes, businessesRes] = await Promise.all([
+    const [countRes, businessesRes, fetchedContactSettings] = await Promise.all([
       payload.count({
         collection: 'businesses',
         where,
@@ -70,8 +73,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         },
         overrideAccess: true,
       }),
+      getContactSettings(),
     ])
 
+    contactSettings = fetchedContactSettings
     totalCount = countRes.totalDocs
     businesses = businessesRes.docs.map((b) => ({
       id: String(b.id),
@@ -140,6 +145,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </SidebarInset>
           </SidebarProvider>
         </TooltipProvider>
+
+        {/* Floating WhatsApp Support */}
+        <FloatingWhatsAppSupport contactSettings={contactSettings} />
       </body>
     </html>
   )
