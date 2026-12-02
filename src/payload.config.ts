@@ -20,6 +20,8 @@ import { NotificationSettings } from './globals/NotificationSettings'
 import {
   revalidateProductAfterChange,
   revalidateProductAfterDelete,
+  revalidateVariantAfterChange,
+  revalidateVariantAfterDelete,
 } from './lib/revalidate'
 
 const filename = fileURLToPath(import.meta.url)
@@ -275,6 +277,17 @@ export default buildConfig({
         variants: {
           variantsCollectionOverride: ({ defaultCollection }) => ({
             ...defaultCollection,
+            hooks: {
+              ...(defaultCollection.hooks || {}),
+              afterChange: [
+                ...(defaultCollection.hooks?.afterChange || []),
+                revalidateVariantAfterChange,
+              ],
+              afterDelete: [
+                ...(defaultCollection.hooks?.afterDelete || []),
+                revalidateVariantAfterDelete,
+              ],
+            },
             admin: {
               ...defaultCollection.admin,
               defaultColumns: ['title', 'sku', ...(defaultCollection.admin?.defaultColumns || [])],

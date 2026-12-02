@@ -18,7 +18,7 @@ import {
   Building2,
 } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Contact Us — ReviewNest Support & Inquiries',
@@ -50,7 +50,7 @@ export default async function ContactPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
       {/* 1. Navigation Header */}
-      <Header />
+      <Header skipAuth />
 
       <main className="flex-grow">
         {/* Hero Section */}

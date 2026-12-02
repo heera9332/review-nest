@@ -156,6 +156,7 @@ export async function POST(req: Request) {
       data: {
         stats: updatedStats,
       },
+      context: { disableRevalidate: true },
       overrideAccess: true,
     })
 

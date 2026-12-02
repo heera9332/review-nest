@@ -1,10 +1,8 @@
-import { headers as getHeaders } from 'next/headers.js'
-import Link from 'next/link'
-import { getPayload } from 'payload'
 import React from 'react'
 import config from '@/payload.config'
 import { getContactSettings } from '@/lib/contact'
 
+import { AuthStatusBanner } from '@/components/landing/AuthStatusBanner'
 import { Header } from '@/components/landing/Header'
 import { Hero } from '@/components/landing/Hero'
 import { ValueProposition } from '@/components/landing/ValueProposition'
@@ -17,33 +15,18 @@ import { FinalCta } from '@/components/landing/FinalCta'
 import { Footer } from '@/components/landing/Footer'
 import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
 
+export const revalidate = 3600
+
 export default async function HomePage() {
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
-  const contactSettings = await getContactSettings()
+  const [payloadConfig, contactSettings] = await Promise.all([config, getContactSettings()])
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
-      {/* Authenticated user top bar alert (if logged in) */}
-      {user && (
-        <aside
-          aria-label="Account status"
-          className="border-b border-indigo-100 bg-indigo-50/90 px-4 py-2 text-center text-xs text-indigo-900"
-        >
-          <span>Signed in as <strong>{user.email}</strong>. </span>
-          <Link
-            href={payloadConfig.routes.admin}
-            className="font-semibold underline hover:text-indigo-700 ml-1"
-          >
-            Go to Admin Dashboard &rarr;
-          </Link>
-        </aside>
-      )}
+      {/* Authenticated user top bar alert (hydrated client-side for ISR compatibility) */}
+      <AuthStatusBanner adminRoute={payloadConfig.routes.admin} />
 
       {/* 1. Navigation */}
-      <Header />
+      <Header skipAuth />
 
       <main className="flex-grow">
         {/* 2. Hero Section */}

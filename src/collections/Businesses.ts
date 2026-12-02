@@ -6,6 +6,10 @@ import {
   getBaseSiteUrl,
   getAdminNotificationEmails,
 } from '@/lib/email'
+import {
+  revalidateBusinessAfterChange,
+  revalidateBusinessAfterDelete,
+} from '@/lib/revalidate'
 
 export const Businesses: CollectionConfig = {
   slug: 'businesses',
@@ -241,7 +245,9 @@ export const Businesses: CollectionConfig = {
           }
         }
       },
+      revalidateBusinessAfterChange,
     ],
+    afterDelete: [revalidateBusinessAfterDelete],
   },
 
   fields: [
