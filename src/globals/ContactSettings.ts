@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { revalidateContactAfterChange } from '@/lib/revalidate'
 
 export const ContactSettings: GlobalConfig = {
   slug: 'contact-settings',
@@ -12,6 +13,9 @@ export const ContactSettings: GlobalConfig = {
     read: () => true,
     // Only administrators can update contact settings
     update: ({ req: { user } }) => user?.role === 'admin',
+  },
+  hooks: {
+    afterChange: [revalidateContactAfterChange],
   },
   fields: [
     {

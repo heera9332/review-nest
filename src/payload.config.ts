@@ -17,6 +17,10 @@ import { Reviews } from './collections/Reviews'
 import { ReviewImports } from './collections/ReviewImports'
 import { ContactSettings } from './globals/ContactSettings'
 import { NotificationSettings } from './globals/NotificationSettings'
+import {
+  revalidateProductAfterChange,
+  revalidateProductAfterDelete,
+} from './lib/revalidate'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -151,6 +155,17 @@ export default buildConfig({
       products: {
         productsCollectionOverride: ({ defaultCollection }) => ({
           ...defaultCollection,
+          hooks: {
+            ...(defaultCollection.hooks || {}),
+            afterChange: [
+              ...(defaultCollection.hooks?.afterChange || []),
+              revalidateProductAfterChange,
+            ],
+            afterDelete: [
+              ...(defaultCollection.hooks?.afterDelete || []),
+              revalidateProductAfterDelete,
+            ],
+          },
           admin: {
             ...defaultCollection.admin,
             defaultColumns: [

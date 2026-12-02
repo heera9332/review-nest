@@ -1,13 +1,15 @@
 import React from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getPayload } from 'payload'
-import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
-import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
-import { getContactSettings, resolveValidSharedByNumber } from '@/lib/contact'
-import type { Product } from '@/payload-types'
+import {
+  ShopReferralProvider,
+  ReferralLink,
+  ReferralFloatingWhatsAppSupport,
+} from '@/components/shop/ShopReferral'
+import { getContactSettings } from '@/lib/contact'
+import { getPublishedProducts } from '@/lib/shop'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 import {
   ShoppingBag,
@@ -17,10 +19,9 @@ import {
   RotateCcw,
   Sparkles,
   ArrowRight,
-  Check,
 } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Shop — Official ReviewNest Store',
@@ -28,49 +29,17 @@ export const metadata: Metadata = {
     'Discover physical NFC Google review standees, smart QR cards, and digital accessories to maximize your customer reviews.',
 }
 
-interface ShopPageProps {
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
-}
-
-export default async function ShopPage({ searchParams }: ShopPageProps) {
-  const resolvedSearchParams = searchParams ? await searchParams : {}
-  const rawSharedBy =
-    resolvedSearchParams['shared-by'] ||
-    resolvedSearchParams.shared_by ||
-    resolvedSearchParams.sharedBy
-  const candidateSharedBy = Array.isArray(rawSharedBy) ? rawSharedBy[0] : rawSharedBy
-
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-
-  let products: Product[] = []
-  const contactSettings = await getContactSettings()
-
-  // Validate shared-by candidate strictly against internal team whitelist
-  const validatedSharedBy = resolveValidSharedByNumber({
-    candidate: candidateSharedBy,
-    allowedList: contactSettings?.whatsappOrderNumber,
-    defaultFallback: null,
-  })
-  try {
-    const res = await payload.find({
-      collection: 'products',
-      where: {
-        _status: { equals: 'published' },
-      },
-      sort: '-createdAt',
-      depth: 1,
-      overrideAccess: true,
-    })
-    products = res.docs as Product[]
-  } catch (err) {
-    console.error('Failed to fetch products for Shop page:', err)
-  }
+export default async function ShopPage() {
+  const [contactSettings, products] = await Promise.all([
+    getContactSettings(),
+    getPublishedProducts(),
+  ])
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-neutral-900">
-      {/* 1. Header with dynamic Standby Products Menu */}
-      <Header />
+    <ShopReferralProvider allowedOrderNumbers={contactSettings?.whatsappOrderNumber}>
+      <div className="flex min-h-screen flex-col bg-white text-neutral-900">
+        {/* 1. Header with dynamic Standby Products Menu */}
+        <Header skipAuth />
 
       <main className="flex-grow">
         {/* Hero Section */}
@@ -144,9 +113,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 {products.map((product) => {
                   const imageUrl = getProductImageUrl(product.featuredImage)
                   const baseProductUrl = getProductUrl(product)
-                  const productUrl = validatedSharedBy
-                    ? `${baseProductUrl}?shared-by=${encodeURIComponent(validatedSharedBy)}`
-                    : baseProductUrl
                   const hasStock =
                     product.inventory === undefined ||
                     product.inventory === null ||
@@ -158,8 +124,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                       className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-neutral-300 hover:shadow-xl hover:shadow-neutral-950/5"
                     >
                       {/* Product Image Link */}
-                      <Link
-                        href={productUrl}
+                      <ReferralLink
+                        href={baseProductUrl}
                         className="relative flex aspect-4/3 w-full items-center justify-center overflow-hidden bg-neutral-100"
                       >
                         {imageUrl ? (
@@ -201,12 +167,12 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                             {hasStock ? 'In Stock' : 'Low Stock'}
                           </span>
                         </div>
-                      </Link>
+                      </ReferralLink>
 
                       {/* Content */}
                       <div className="flex flex-1 flex-col p-5">
                         <h3 className="text-base font-bold text-neutral-900 group-hover:text-indigo-600 transition-colors">
-                          <Link href={productUrl}>{product.title}</Link>
+                          <ReferralLink href={baseProductUrl}>{product.title}</ReferralLink>
                         </h3>
 
                         {product.shortDescription && (
@@ -223,13 +189,13 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                             </span>
                           </div>
 
-                          <Link
-                            href={productUrl}
+                          <ReferralLink
+                            href={baseProductUrl}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-600"
                           >
                             <span>View Product</span>
                             <ArrowRight className="h-3 w-3" />
-                          </Link>
+                          </ReferralLink>
                         </div>
                       </div>
                     </article>
@@ -266,11 +232,12 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         </section>
       </main>
 
-      {/* Footer */}
-      <Footer contactSettings={contactSettings} />
+        {/* Footer */}
+        <Footer contactSettings={contactSettings} />
 
-      {/* Floating WhatsApp Support */}
-      <FloatingWhatsAppSupport contactSettings={contactSettings} whatsapp={validatedSharedBy} />
-    </div>
+        {/* Floating WhatsApp Support */}
+        <ReferralFloatingWhatsAppSupport contactSettings={contactSettings} />
+      </div>
+    </ShopReferralProvider>
   )
 }

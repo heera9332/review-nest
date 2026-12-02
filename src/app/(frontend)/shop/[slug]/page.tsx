@@ -2,15 +2,21 @@ import React from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
-import config from '@/payload.config'
 import { Header } from '@/components/landing/Header'
 import { Footer } from '@/components/landing/Footer'
-import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
-import { getContactSettings, resolveValidSharedByNumber } from '@/lib/contact'
+import { getContactSettings } from '@/lib/contact'
+import {
+  getProductBySlugOrId,
+  getPublishedProductSlugs,
+  getRelatedProducts,
+} from '@/lib/shop'
 import { ProductGallery } from '@/components/shop/ProductGallery'
-import { ProductOrderActions } from '@/components/shop/ProductOrderActions'
-import type { Product, Media } from '@/payload-types'
+import {
+  ShopReferralProvider,
+  ReferralLink,
+  ReferralProductOrderActions,
+  ReferralFloatingWhatsAppSupport,
+} from '@/components/shop/ShopReferral'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
 import {
   Package,
@@ -18,10 +24,8 @@ import {
   Truck,
   RotateCcw,
   ChevronRight,
-  ArrowLeft,
   CheckCircle2,
   Tag,
-  Layers,
   Sparkles,
 } from 'lucide-react'
 
@@ -29,79 +33,59 @@ interface ProductPageProps {
   params: Promise<{
     slug: string
   }>
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-export const dynamic = 'force-dynamic'
+export const dynamicParams = true
+export const revalidate = 3600
+
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  return getPublishedProductSlugs()
+}
 
 /**
- * Dynamic SSR SEO Metadata
+ * Static/ISR SEO Metadata
  */
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
+  const product = await getProductBySlugOrId(slug)
 
-  try {
-    const res = await payload.find({
-      collection: 'products',
-      where: {
-        or: [
-          { slug: { equals: slug } },
-          { id: { equals: slug } },
-        ],
-      },
-      depth: 1,
-      limit: 1,
-      overrideAccess: true,
-    })
-
-    const product = res.docs[0] as Product | undefined
-    if (!product) {
-      return {
-        title: 'Product Not Found — ReviewNest Store',
-      }
-    }
-
-    const title = product.meta?.title || `${product.title} — ReviewNest Store`
-    const description =
-      product.meta?.description ||
-      product.shortDescription ||
-      `Order ${product.title} from the official ReviewNest store.`
-    const imageUrl = getProductImageUrl(product.featuredImage)
-
+  if (!product) {
     return {
+      title: 'Product Not Found — ReviewNest Store',
+    }
+  }
+
+  const title = product.meta?.title || `${product.title} — ReviewNest Store`
+  const description =
+    product.meta?.description ||
+    product.shortDescription ||
+    `Order ${product.title} from the official ReviewNest store.`
+  const imageUrl = getProductImageUrl(product.featuredImage)
+
+  return {
+    title,
+    description,
+    openGraph: {
       title,
       description,
-      openGraph: {
-        title,
-        description,
-        images: imageUrl ? [{ url: imageUrl }] : undefined,
-      },
-    }
-  } catch {
-    return {
-      title: 'ReviewNest Store',
-    }
+      images: imageUrl ? [{ url: imageUrl }] : undefined,
+    },
   }
 }
 
-export default async function ProductDetailPage({ params, searchParams }: ProductPageProps) {
+export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params
-  const resolvedSearchParams = searchParams ? await searchParams : {}
-  const rawSharedBy =
-    resolvedSearchParams['shared-by'] ||
-    resolvedSearchParams.shared_by ||
-    resolvedSearchParams.sharedBy
-  const candidateSharedBy = Array.isArray(rawSharedBy) ? rawSharedBy[0] : rawSharedBy
 
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
+  const [contactSettings, product] = await Promise.all([
+    getContactSettings(),
+    getProductBySlugOrId(slug),
+  ])
 
-  // Find the product
-  let product: Product | null = null
-  let relatedProducts: Product[] = []
-  const contactSettings = await getContactSettings()
+  if (!product) {
+    notFound()
+  }
+
+  const relatedProducts = await getRelatedProducts(product.id, 3)
 
   // Primary store WhatsApp fallback
   const defaultFallbackNumber =
@@ -109,69 +93,6 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     contactSettings?.whatsappOrderNumber?.[0]?.number ||
     contactSettings?.phone ||
     null
-
-  // Strictly validate candidate against internal team whitelist to prevent XSS / unapproved recipients
-  const activeWhatsAppRecipient = resolveValidSharedByNumber({
-    candidate: candidateSharedBy,
-    allowedList: contactSettings?.whatsappOrderNumber,
-    defaultFallback: defaultFallbackNumber,
-  })
-
-  // Check if a verified partner referral is active
-  const hasValidReferral = Boolean(
-    candidateSharedBy &&
-      activeWhatsAppRecipient &&
-      contactSettings?.whatsappOrderNumber?.some((item) => {
-        const allowedDigits = item.number?.replace(/\D/g, '') || ''
-        const activeDigits = activeWhatsAppRecipient.replace(/\D/g, '')
-        return (
-          allowedDigits &&
-          activeDigits &&
-          (allowedDigits === activeDigits || allowedDigits.slice(-10) === activeDigits.slice(-10))
-        )
-      }),
-  )
-
-  try {
-    const res = await payload.find({
-      collection: 'products',
-      where: {
-        or: [
-          { slug: { equals: slug } },
-          { id: { equals: slug } },
-        ],
-      },
-      depth: 2,
-      limit: 1,
-      overrideAccess: true,
-    })
-
-    if (res.docs.length > 0) {
-      product = res.docs[0] as Product
-    }
-
-    // Fetch related products for the bottom carousel
-    const relatedRes = await payload.find({
-      collection: 'products',
-      where: {
-        and: [
-          { _status: { equals: 'published' } },
-          { id: { not_equals: product?.id || '' } },
-        ],
-      },
-      limit: 3,
-      sort: '-createdAt',
-      depth: 1,
-      overrideAccess: true,
-    })
-    relatedProducts = relatedRes.docs as Product[]
-  } catch (err) {
-    console.error('Error fetching product detail:', err)
-  }
-
-  if (!product) {
-    notFound()
-  }
 
   const featuredImgUrl = getProductImageUrl(product.featuredImage)
   const galleryItems = (product.gallery || [])
@@ -202,35 +123,29 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     'http://localhost:3000'
   ).replace(/\/+$/, '')
   const baseProductPath = getProductUrl(product)
-  const productPathWithReferral = hasValidReferral
-    ? `${baseProductPath}?shared-by=${encodeURIComponent(activeWhatsAppRecipient!)}`
-    : baseProductPath
-  const fullProductUrl = `${siteUrl}${productPathWithReferral}`
-  const backToShopUrl = hasValidReferral
-    ? `/shop?shared-by=${encodeURIComponent(activeWhatsAppRecipient!)}`
-    : '/shop'
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-neutral-900">
-      {/* 1. Header with dynamic Standby Products Menu */}
-      <Header />
+    <ShopReferralProvider allowedOrderNumbers={contactSettings?.whatsappOrderNumber}>
+      <div className="flex min-h-screen flex-col bg-white text-neutral-900">
+        {/* 1. Header with dynamic Standby Products Menu */}
+        <Header skipAuth />
 
-      <main className="flex-grow py-8 sm:py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumb Navigation */}
-          <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs text-neutral-500">
-            <Link href="/" className="hover:text-neutral-900 transition-colors">
-              Home
-            </Link>
-            <ChevronRight className="h-3 w-3 text-neutral-400" />
-            <Link href={backToShopUrl} className="hover:text-neutral-900 transition-colors">
-              Shop
-            </Link>
-            <ChevronRight className="h-3 w-3 text-neutral-400" />
-            <span className="font-semibold text-neutral-800 truncate max-w-[200px] sm:max-w-md">
-              {product.title}
-            </span>
-          </nav>
+        <main className="flex-grow py-8 sm:py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Breadcrumb Navigation */}
+            <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs text-neutral-500">
+              <Link href="/" className="hover:text-neutral-900 transition-colors">
+                Home
+              </Link>
+              <ChevronRight className="h-3 w-3 text-neutral-400" />
+              <ReferralLink href="/shop" className="hover:text-neutral-900 transition-colors">
+                Shop
+              </ReferralLink>
+              <ChevronRight className="h-3 w-3 text-neutral-400" />
+              <span className="font-semibold text-neutral-800 truncate max-w-[200px] sm:max-w-md">
+                {product.title}
+              </span>
+            </nav>
 
           {/* Product Hero Grid (WooCommerce style layout) */}
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
@@ -322,15 +237,15 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
               })()}
 
               {/* Action Buttons with WhatsApp Order Support */}
-              <ProductOrderActions
+              <ReferralProductOrderActions
                 productTitle={product.title}
                 priceInINR={product.priceInINR}
                 priceInUSD={product.priceInUSD}
                 sku={product.sku}
-                whatsapp={activeWhatsAppRecipient}
-                productUrl={fullProductUrl}
+                defaultWhatsapp={defaultFallbackNumber}
+                siteUrl={siteUrl}
+                baseProductPath={baseProductPath}
                 hasStock={hasStock}
-                backToShopUrl={backToShopUrl}
               />
 
               {/* Trust badges */}
@@ -361,26 +276,23 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
                     Pair your display with additional review accessories
                   </p>
                 </div>
-                <Link
+                <ReferralLink
                   href="/shop"
                   className="text-xs font-semibold text-indigo-600 hover:underline"
                 >
                   View all products &rarr;
-                </Link>
+                </ReferralLink>
               </div>
 
               <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-4">
                 {relatedProducts.map((rel) => {
                   const relImg = getProductImageUrl(rel.featuredImage)
                   const relBaseUrl = getProductUrl(rel)
-                  const relUrl = hasValidReferral
-                    ? `${relBaseUrl}?shared-by=${encodeURIComponent(activeWhatsAppRecipient!)}`
-                    : relBaseUrl
 
                   return (
-                    <Link
+                    <ReferralLink
                       key={rel.id}
-                      href={relUrl}
+                      href={relBaseUrl}
                       className="group flex flex-col rounded-xl border border-neutral-200 bg-white p-4 shadow-xs hover:border-neutral-300 hover:shadow-md transition-all"
                     >
                       <div className="aspect-4/3 w-full rounded-lg bg-neutral-100 overflow-hidden flex items-center justify-center">
@@ -401,7 +313,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
                       <p className="mt-1 font-bold text-sm text-indigo-600">
                         {formatProductPrice(rel.priceInINR ?? rel.priceInUSD, 'INR')}
                       </p>
-                    </Link>
+                    </ReferralLink>
                   )
                 })}
               </div>
@@ -414,10 +326,11 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
       <Footer contactSettings={contactSettings} />
 
       {/* Floating WhatsApp Support */}
-      <FloatingWhatsAppSupport
+      <ReferralFloatingWhatsAppSupport
         contactSettings={contactSettings}
-        whatsapp={activeWhatsAppRecipient}
+        defaultWhatsapp={defaultFallbackNumber}
       />
     </div>
+    </ShopReferralProvider>
   )
 }
