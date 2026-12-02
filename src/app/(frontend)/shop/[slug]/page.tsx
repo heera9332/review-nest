@@ -369,7 +369,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
                 </Link>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
+              <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-4">
                 {relatedProducts.map((rel) => {
                   const relImg = getProductImageUrl(rel.featuredImage)
                   const relBaseUrl = getProductUrl(rel)
