@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 import {
   sendWelcomeEmail,
   sendAdminNewUserEmail,
-  getAdminNotificationEmails,
+  getAdminNotificationConfig,
 } from '@/lib/email'
 
 export const Users: CollectionConfig = {
@@ -104,7 +104,7 @@ export const Users: CollectionConfig = {
       },
     ],
     afterChange: [
-      ({ doc, req, operation }) => {
+      async ({ doc, req, operation }) => {
         if (operation === 'create' && doc?.email) {
           const rawPassword = (req.context?.rawSignupPassword as string) || ''
           const userName =
@@ -113,35 +113,38 @@ export const Users: CollectionConfig = {
             doc.email.split('@')[0]
 
           // Send welcome email with password to the new user
-          void sendWelcomeEmail({
-            email: doc.email,
-            name: userName,
-            password: rawPassword,
-          }).catch((err) => {
+          try {
+            await sendWelcomeEmail({
+              email: doc.email,
+              name: userName,
+              password: rawPassword,
+            })
+          } catch (err) {
             req.payload?.logger?.error?.(
-              `[Welcome Email] Failed to send welcome email to ${doc.email}: ${err}`
+              `[Welcome Email] Failed to send welcome email to ${doc.email}: ${err}`,
             )
-          })
+          }
 
-          // Notify administrators on their configured notification email
-          void (async () => {
-            try {
-              const adminEmails = await getAdminNotificationEmails(req.payload)
-              if (adminEmails.length > 0) {
-                await sendAdminNewUserEmail({
-                  adminEmails,
-                  userName,
-                  userEmail: doc.email,
-                  userRole: doc.role || 'vendor',
-                  userId: String(doc.id),
-                })
-              }
-            } catch (err) {
-              req.payload?.logger?.error?.(
-                `[Admin Notification] Failed to notify admin of new user: ${err}`
-              )
+          // Notify administrators on their configured notification email (sequentially after welcome email)
+          try {
+            const { enabled, emails: adminEmails } = await getAdminNotificationConfig(
+              req.payload,
+              { event: 'newVendor' },
+            )
+            if (enabled && adminEmails.length > 0) {
+              await sendAdminNewUserEmail({
+                adminEmails,
+                userName,
+                userEmail: doc.email,
+                userRole: doc.role || 'vendor',
+                userId: String(doc.id),
+              })
             }
-          })()
+          } catch (err) {
+            req.payload?.logger?.error?.(
+              `[Admin Notification] Failed to notify admin of new user: ${err}`,
+            )
+          }
         }
       },
     ],

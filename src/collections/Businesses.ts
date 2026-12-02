@@ -4,7 +4,7 @@ import {
   sendBusinessVerifiedEmail,
   sendAdminNewBusinessNotification,
   getBaseSiteUrl,
-  getAdminNotificationEmails,
+  getAdminNotificationConfig,
 } from '@/lib/email'
 import {
   revalidateBusinessAfterChange,
@@ -126,73 +126,81 @@ export const Businesses: CollectionConfig = {
         // 1. Send email to admin after a new business is added
         if (operation === 'create' && doc) {
           try {
-            let adminEmails = await getAdminNotificationEmails(req.payload)
+            const { enabled, emails } = await getAdminNotificationConfig(req.payload, {
+              event: 'newBusiness',
+            })
 
-            // If no global notification setting or env fallback found, query admin users as fallback
-            if (adminEmails.length === 0) {
-              try {
-                const admins = await req.payload.find({
-                  collection: 'users',
-                  where: {
-                    role: { equals: 'admin' },
-                  },
-                  limit: 10,
-                  req,
-                })
-                adminEmails = admins.docs
-                  .map((a) => a.email)
-                  .filter((e): e is string => Boolean(e))
-              } catch {
-                // ignore
-              }
-            }
+            if (enabled) {
+              let adminEmails = emails
 
-            let ownerName: string | undefined = undefined
-            let ownerEmail: string | undefined = undefined
-            if (doc.owner) {
-              if (typeof doc.owner === 'object' && 'email' in doc.owner) {
-                ownerEmail = doc.owner.email as string
-                ownerName = (doc.owner.name as string) || undefined
-              } else if (typeof doc.owner === 'string') {
+              // If no global notification setting or env fallback found, query admin users as fallback
+              if (adminEmails.length === 0) {
                 try {
-                  const ownerDoc = await req.payload.findByID({
+                  const admins = await req.payload.find({
                     collection: 'users',
-                    id: doc.owner,
+                    where: {
+                      role: { equals: 'admin' },
+                    },
+                    limit: 10,
                     req,
                   })
-                  if (ownerDoc) {
-                    ownerEmail = ownerDoc.email
-                    ownerName = ownerDoc.name || undefined
-                  }
+                  adminEmails = admins.docs
+                    .map((a) => a.email)
+                    .filter((e): e is string => Boolean(e))
                 } catch {
                   // ignore
                 }
               }
-            }
 
-            if (adminEmails.length > 0) {
-              void sendAdminNewBusinessNotification({
-                adminEmails,
-                businessName: doc.name,
-                businessSlug: doc.slug,
-                businessId: String(doc.id),
-                category: doc.category,
-                contactEmail: doc.email,
-                contactPhone: doc.phone,
-                website: doc.website,
-                googleReviewUrl: doc.googleReviewUrl,
-                ownerEmail,
-                ownerName,
-                siteUrl,
-              }).catch((err) => {
-                req.payload?.logger?.error?.(
-                  `[Admin Notification] Failed to send new business email: ${err}`
-                )
-              })
+              let ownerName: string | undefined = undefined
+              let ownerEmail: string | undefined = undefined
+              if (doc.owner) {
+                if (typeof doc.owner === 'object' && 'email' in doc.owner) {
+                  ownerEmail = doc.owner.email as string
+                  ownerName = (doc.owner.name as string) || undefined
+                } else if (typeof doc.owner === 'string') {
+                  try {
+                    const ownerDoc = await req.payload.findByID({
+                      collection: 'users',
+                      id: doc.owner,
+                      req,
+                    })
+                    if (ownerDoc) {
+                      ownerEmail = ownerDoc.email
+                      ownerName = ownerDoc.name || undefined
+                    }
+                  } catch {
+                    // ignore
+                  }
+                }
+              }
+
+              if (adminEmails.length > 0) {
+                try {
+                  await sendAdminNewBusinessNotification({
+                    adminEmails,
+                    businessName: doc.name,
+                    businessSlug: doc.slug,
+                    businessId: String(doc.id),
+                    category: doc.category,
+                    contactEmail: doc.email,
+                    contactPhone: doc.phone,
+                    website: doc.website,
+                    googleReviewUrl: doc.googleReviewUrl,
+                    ownerEmail,
+                    ownerName,
+                    siteUrl,
+                  })
+                } catch (err) {
+                  req.payload?.logger?.error?.(
+                    `[Admin Notification] Failed to send new business email: ${err}`,
+                  )
+                }
+              }
             }
           } catch (err) {
             req.payload?.logger?.error?.(
-              `[Admin Notification] Error preparing admin email: ${err}`
+              `[Admin Notification] Error preparing admin email: ${err}`,
             )
           }
         }
@@ -226,21 +234,23 @@ export const Businesses: CollectionConfig = {
 
             const recipientEmail = ownerEmail || doc.email
             if (recipientEmail) {
-              void sendBusinessVerifiedEmail({
-                to: recipientEmail,
-                businessName: doc.name,
-                businessSlug: doc.slug,
-                ownerName,
-                siteUrl,
-              }).catch((err) => {
+              try {
+                await sendBusinessVerifiedEmail({
+                  to: recipientEmail,
+                  businessName: doc.name,
+                  businessSlug: doc.slug,
+                  ownerName,
+                  siteUrl,
+                })
+              } catch (err) {
                 req.payload?.logger?.error?.(
-                  `[Business Verified] Failed to send verification email to ${recipientEmail}: ${err}`
+                  `[Business Verified] Failed to send verification email to ${recipientEmail}: ${err}`,
                 )
-              })
+              }
             }
           } catch (err) {
             req.payload?.logger?.error?.(
-              `[Business Verified] Error preparing verified email: ${err}`
+              `[Business Verified] Error preparing verified email: ${err}`,
             )
           }
         }

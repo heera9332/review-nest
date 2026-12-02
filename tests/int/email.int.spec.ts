@@ -9,6 +9,7 @@ import {
   sendAdminNewBusinessNotification,
   sendAdminNewUserEmail,
   getAdminNotificationEmails,
+  getAdminNotificationConfig,
 } from '@/lib/email'
 import { Users } from '@/collections/Users'
 import { getPayload, type Payload } from 'payload'
@@ -185,7 +186,7 @@ describe('SMTP and Nodemailer Integration', () => {
     it('triggers welcome email on user signup via Users collection hooks', async () => {
       const transporter = getMailTransporter()
       expect(transporter).toBeDefined()
-      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValueOnce({
+      const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValue({
         messageId: 'mock-signup-welcome',
       } as any)
 
@@ -430,86 +431,170 @@ describe('SMTP and Nodemailer Integration', () => {
       expect(welcomeArgs.text).toContain(vendorPassword)
     })
 
-    it('routes admin notifications to the admin email configured in NotificationSettings', async () => {
+    it('routes admin notifications to the admin email and additional emails configured in NotificationSettings, and restores settings', async () => {
       const transporter = getMailTransporter()
       expect(transporter).toBeDefined()
       const sendMailSpy = vi.spyOn(transporter!, 'sendMail').mockResolvedValue({
         messageId: 'mock-global-admin',
       } as any)
 
+      const previousSettings = await payload.findGlobal({
+        slug: 'notification-settings',
+        overrideAccess: true,
+      })
+
       const configuredAdmin = `custom-admin-${Date.now()}@reviewnest.com`
+      const additionalAdmin = `extra-admin-${Date.now()}@reviewnest.com`
 
-      // 1. Configure the adminEmail in the NotificationSettings global
-      await payload.updateGlobal({
-        slug: 'notification-settings' as any,
-        data: {
-          adminEmail: configuredAdmin,
-        },
-      })
+      try {
+        // 1. Configure adminEmail and additionalAdminEmails in NotificationSettings global
+        await payload.updateGlobal({
+          slug: 'notification-settings',
+          data: {
+            adminEmail: configuredAdmin,
+            additionalAdminEmails: [{ email: additionalAdmin }],
+            notifyOnNewBusiness: true,
+            notifyOnNewVendor: true,
+          },
+        })
 
-      // Verify helper reads it
-      const resolvedEmails = await getAdminNotificationEmails(payload)
-      expect(resolvedEmails).toContain(configuredAdmin)
+        // Verify helper reads both
+        const resolvedEmails = await getAdminNotificationEmails(payload)
+        expect(resolvedEmails).toContain(configuredAdmin)
+        expect(resolvedEmails).toContain(additionalAdmin)
 
-      sendMailSpy.mockClear()
+        sendMailSpy.mockClear()
 
-      // 2. Create a new user (vendor) and verify admin receives notification at configured email
-      const timestamp = Date.now()
-      const vendorUser = await payload.create({
-        collection: 'users',
-        data: {
-          name: 'Jane Vendor',
-          email: `jane-vendor-${timestamp}@example.com`,
-          password: 'JaneVendorPass123!',
-          role: 'vendor',
-        },
-      })
+        // 2. Create a new user (vendor) and verify admin receives notification at configured emails
+        const timestamp = Date.now()
+        const vendorUser = await payload.create({
+          collection: 'users',
+          data: {
+            name: 'Jane Vendor',
+            email: `jane-vendor-${timestamp}@example.com`,
+            password: 'JaneVendorPass123!',
+            role: 'vendor',
+          },
+        })
 
-      await new Promise((resolve) => setTimeout(resolve, 100))
+        const adminCall = sendMailSpy.mock.calls.find((call) => {
+          const args = call[0] as any
+          return (
+            Array.isArray(args.to) &&
+            args.to.includes(configuredAdmin) &&
+            args.to.includes(additionalAdmin) &&
+            args.subject.includes('[New User Added]')
+          )
+        })
 
-      const adminCall = sendMailSpy.mock.calls.find((call) => {
-        const args = call[0] as any
-        return (
-          (Array.isArray(args.to) ? args.to.includes(configuredAdmin) : args.to === configuredAdmin) &&
-          args.subject.includes('[New User Added]')
-        )
-      })
+        expect(adminCall).toBeDefined()
+        const adminArgs = adminCall![0] as any
+        expect(adminArgs.html).toContain('Jane Vendor')
+        expect(adminArgs.html).toContain('vendor')
 
-      expect(adminCall).toBeDefined()
-      const adminArgs = adminCall![0] as any
-      expect(adminArgs.html).toContain('Jane Vendor')
-      expect(adminArgs.html).toContain('vendor')
+        sendMailSpy.mockClear()
 
-      sendMailSpy.mockClear()
+        // 3. Create a business and verify admin notification goes to configuredAdmin & additionalAdmin
+        const business = await payload.create({
+          collection: 'businesses',
+          data: {
+            name: `Configured Admin Cafe ${timestamp}`,
+            slug: `configured-admin-cafe-${timestamp}`,
+            owner: vendorUser.id,
+            googleReviewUrl: 'https://g.page/r/test',
+            status: 'active',
+          },
+          context: { disableRevalidate: true },
+        })
 
-      // 3. Create a business and verify admin notification goes to configuredAdmin
-      const business = await payload.create({
-        collection: 'businesses',
-        data: {
-          name: `Configured Admin Cafe ${timestamp}`,
-          slug: `configured-admin-cafe-${timestamp}`,
-          owner: vendorUser.id,
-          googleReviewUrl: 'https://g.page/r/test',
-          status: 'active',
-        },
-      })
+        expect(business).toBeDefined()
 
-      expect(business).toBeDefined()
+        const bizAdminCall = sendMailSpy.mock.calls.find((call) => {
+          const args = call[0] as any
+          return (
+            Array.isArray(args.to) &&
+            args.to.includes(configuredAdmin) &&
+            args.to.includes(additionalAdmin) &&
+            args.subject.includes('[New Business Added]')
+          )
+        })
 
-      await new Promise((resolve) => setTimeout(resolve, 100))
+        expect(bizAdminCall).toBeDefined()
+        const bizArgs = bizAdminCall![0] as any
+        expect(bizArgs.html).toContain(`Configured Admin Cafe ${timestamp}`)
 
-      const bizAdminCall = sendMailSpy.mock.calls.find((call) => {
-        const args = call[0] as any
-        return (
-          (Array.isArray(args.to) ? args.to.includes(configuredAdmin) : args.to === configuredAdmin) &&
-          args.subject.includes('[New Business Added]')
-        )
-      })
+        // 4. Verify notifyOnNewVendor / notifyOnNewBusiness checkboxes are respected
+        await payload.updateGlobal({
+          slug: 'notification-settings',
+          data: {
+            notifyOnNewVendor: false,
+            notifyOnNewBusiness: false,
+          },
+        })
 
-      expect(bizAdminCall).toBeDefined()
-      const bizArgs = bizAdminCall![0] as any
-      expect(bizArgs.to).toContain(configuredAdmin)
-      expect(bizArgs.html).toContain(`Configured Admin Cafe ${timestamp}`)
+        const vendorCfg = await getAdminNotificationConfig(payload, { event: 'newVendor' })
+        expect(vendorCfg.enabled).toBe(false)
+        expect(vendorCfg.emails).toEqual([])
+
+        const bizCfg = await getAdminNotificationConfig(payload, { event: 'newBusiness' })
+        expect(bizCfg.enabled).toBe(false)
+        expect(bizCfg.emails).toEqual([])
+
+        sendMailSpy.mockClear()
+
+        const silentVendor = await payload.create({
+          collection: 'users',
+          data: {
+            name: 'Silent Vendor',
+            email: `silent-vendor-${timestamp}@example.com`,
+            password: 'SilentPassword123!',
+            role: 'vendor',
+          },
+        })
+
+        expect(
+          sendMailSpy.mock.calls.some((call) =>
+            String((call[0] as any).subject || '').includes('[New User Added]'),
+          ),
+        ).toBe(false)
+        expect(
+          sendMailSpy.mock.calls.some((call) =>
+            String((call[0] as any).subject || '').includes('Welcome'),
+          ),
+        ).toBe(true)
+
+        sendMailSpy.mockClear()
+
+        await payload.create({
+          collection: 'businesses',
+          data: {
+            name: `Silent Cafe ${timestamp}`,
+            slug: `silent-cafe-${timestamp}`,
+            owner: silentVendor.id,
+            googleReviewUrl: 'https://g.page/r/silent',
+            status: 'active',
+          },
+          context: { disableRevalidate: true },
+        })
+
+        expect(
+          sendMailSpy.mock.calls.some((call) =>
+            String((call[0] as any).subject || '').includes('[New Business Added]'),
+          ),
+        ).toBe(false)
+      } finally {
+        await payload.updateGlobal({
+          slug: 'notification-settings',
+          data: {
+            adminEmail: previousSettings?.adminEmail || '',
+            additionalAdminEmails: Array.isArray(previousSettings?.additionalAdminEmails)
+              ? previousSettings.additionalAdminEmails.map((item) => ({ email: item.email }))
+              : [],
+            notifyOnNewBusiness: previousSettings?.notifyOnNewBusiness ?? true,
+            notifyOnNewVendor: previousSettings?.notifyOnNewVendor ?? true,
+          },
+        })
+      }
     })
   })
 })

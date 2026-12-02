@@ -178,7 +178,7 @@ export async function POST(req: Request) {
       overrideAccess: true,
     })
 
-    // Notify business owner via email (fire-and-forget, only if SMTP is configured)
+    // Notify business owner via email (only if SMTP is configured)
     if (getMailTransporter()) {
       const ownerEmail =
         typeof business.owner === 'object' && business.owner !== null && 'email' in business.owner
@@ -186,21 +186,23 @@ export async function POST(req: Request) {
           : undefined
       const recipientEmail = business.email || ownerEmail
       if (recipientEmail) {
-        void sendInternalFeedbackNotification({
-          to: recipientEmail,
-          businessName: business.name,
-          businessId: String(business.id),
-          rating: numericRating,
-          feedback: trimmedFeedback,
-          customerName: trimmedName || undefined,
-          customerEmail: trimmedEmail || undefined,
-          customerPhone: trimmedPhone || undefined,
-          siteUrl: getBaseSiteUrl(),
-        }).catch((err) => {
+        try {
+          await sendInternalFeedbackNotification({
+            to: recipientEmail,
+            businessName: business.name,
+            businessId: String(business.id),
+            rating: numericRating,
+            feedback: trimmedFeedback,
+            customerName: trimmedName || undefined,
+            customerEmail: trimmedEmail || undefined,
+            customerPhone: trimmedPhone || undefined,
+            siteUrl: getBaseSiteUrl(),
+          })
+        } catch (err) {
           payload.logger?.error?.(
             `[Internal Feedback] Failed to send feedback notification email: ${err}`,
           )
-        })
+        }
       }
     }
 

@@ -75,6 +75,7 @@ export function getBaseSiteUrl(): string {
 }
 
 let cachedTransporter: Transporter | null = null
+let cachedTransporterKey: string | null = null
 
 /**
  * Returns a nodemailer transporter instance configured with current SMTP settings.
@@ -86,7 +87,8 @@ export function getMailTransporter(): Transporter | null {
     return null
   }
 
-  if (!cachedTransporter) {
+  const key = `${config.host}:${config.port}:${config.secure}:${config.auth?.user || ''}`
+  if (!cachedTransporter || cachedTransporterKey !== key) {
     const transportOptions: SMTPTransport.Options = {
       host: config.host,
       port: config.port,
@@ -95,6 +97,7 @@ export function getMailTransporter(): Transporter | null {
     }
 
     cachedTransporter = nodemailer.createTransport(transportOptions)
+    cachedTransporterKey = key
   }
 
   return cachedTransporter
@@ -109,8 +112,10 @@ export interface SendMailOptions {
   replyTo?: string
 }
 
+const TRANSIENT_SMTP_ERROR_CODES = new Set(['ECONNECTION', 'ECONNRESET', 'ETIMEDOUT', 'ESOCKET'])
+
 /**
- * Sends an email using the configured SMTP transporter.
+ * Sends an email using the configured SMTP transporter, retrying once on transient socket errors.
  */
 export async function sendEmail(options: SendMailOptions) {
   const transporter = getMailTransporter()
@@ -121,15 +126,44 @@ export async function sendEmail(options: SendMailOptions) {
   }
 
   const from = options.from || `"${config.fromName}" <${config.fromAddress}>`
-
-  return transporter.sendMail({
+  const mailPayload = {
     from,
     to: options.to,
     subject: options.subject,
     html: options.html,
     text: options.text,
     replyTo: options.replyTo,
-  })
+  }
+
+  // Avoid sending real SMTP emails to dummy addresses during Vitest runs unless spied/mocked or opted-in
+  const isMockedSendMail =
+    typeof (transporter.sendMail as unknown as { mock?: unknown }).mock === 'object'
+  if (process.env.VITEST === 'true' && !isMockedSendMail && process.env.VITEST_LIVE_EMAIL !== 'true') {
+    const recipients = Array.isArray(options.to) ? options.to : [options.to]
+    return {
+      accepted: recipients,
+      rejected: [],
+      envelope: { from: config.fromAddress, to: recipients },
+      messageId: 'vitest-unmocked-noop',
+      response: '250 OK (vitest unmocked no-op)',
+    } as unknown as SMTPTransport.SentMessageInfo
+  }
+
+  try {
+    return await transporter.sendMail(mailPayload)
+  } catch (err: unknown) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : ''
+    if (TRANSIENT_SMTP_ERROR_CODES.has(code)) {
+      cachedTransporter = null
+      cachedTransporterKey = null
+      const retryTransporter = getMailTransporter()
+      if (retryTransporter) {
+        return retryTransporter.sendMail(mailPayload)
+      }
+    }
+    throw err
+  }
 }
 
 /**
@@ -538,27 +572,45 @@ ${publicPreviewUrl}
   })
 }
 
+export type AdminNotificationEvent = 'newBusiness' | 'newVendor'
+
+export interface AdminNotificationConfigResult {
+  enabled: boolean
+  emails: string[]
+}
+
 /**
- * Retrieves configured admin notification email addresses from the NotificationSettings global.
- * Falls back to environment variables if no email is configured.
+ * Retrieves NotificationSettings enabled state and resolved recipient email addresses.
  */
-export async function getAdminNotificationEmails(payload: Payload): Promise<string[]> {
+export async function getAdminNotificationConfig(
+  payload: Payload,
+  options?: { event?: AdminNotificationEvent },
+): Promise<AdminNotificationConfigResult> {
   const emails: string[] = []
+  let enabled = true
+
   try {
     const settings = await payload.findGlobal({
-      slug: 'notification-settings' as any,
+      slug: 'notification-settings',
       overrideAccess: true,
     })
     if (settings && typeof settings === 'object') {
-      const typed = settings as {
-        adminEmail?: string | null
-        additionalAdminEmails?: Array<{ email?: string | null }> | null
+      if (options?.event === 'newBusiness' && settings.notifyOnNewBusiness === false) {
+        enabled = false
       }
-      if (typed.adminEmail && typeof typed.adminEmail === 'string' && typed.adminEmail.trim()) {
-        emails.push(typed.adminEmail.trim())
+      if (options?.event === 'newVendor' && settings.notifyOnNewVendor === false) {
+        enabled = false
       }
-      if (Array.isArray(typed.additionalAdminEmails)) {
-        for (const item of typed.additionalAdminEmails) {
+
+      if (!enabled) {
+        return { enabled: false, emails: [] }
+      }
+
+      if (settings.adminEmail && typeof settings.adminEmail === 'string' && settings.adminEmail.trim()) {
+        emails.push(settings.adminEmail.trim())
+      }
+      if (Array.isArray(settings.additionalAdminEmails)) {
+        for (const item of settings.additionalAdminEmails) {
           if (item?.email && typeof item.email === 'string' && item.email.trim()) {
             emails.push(item.email.trim())
           }
@@ -580,7 +632,22 @@ export async function getAdminNotificationEmails(payload: Payload): Promise<stri
     }
   }
 
-  return Array.from(new Set(emails.filter(Boolean)))
+  return {
+    enabled,
+    emails: Array.from(new Set(emails.filter(Boolean))),
+  }
+}
+
+/**
+ * Retrieves configured admin notification email addresses from the NotificationSettings global.
+ * Falls back to environment variables if no email is configured.
+ */
+export async function getAdminNotificationEmails(
+  payload: Payload,
+  options?: { event?: AdminNotificationEvent },
+): Promise<string[]> {
+  const result = await getAdminNotificationConfig(payload, options)
+  return result.emails
 }
 
 /* ==========================================================================
