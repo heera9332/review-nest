@@ -1,6 +1,7 @@
 import React from 'react'
 import config from '@/payload.config'
 import { getContactSettings } from '@/lib/contact'
+import { getPublishedProducts } from '@/lib/shop'
 
 import { AuthStatusBanner } from '@/components/landing/AuthStatusBanner'
 import { Header } from '@/components/landing/Header'
@@ -9,6 +10,7 @@ import { ValueProposition } from '@/components/landing/ValueProposition'
 import { Features } from '@/components/landing/Features'
 import { HowItWorks } from '@/components/landing/HowItWorks'
 import { ProductPreview } from '@/components/landing/ProductPreview'
+import { HardwareShowcase } from '@/components/landing/HardwareShowcase'
 import { Pricing } from '@/components/landing/Pricing'
 import { Faq } from '@/components/landing/Faq'
 import { FinalCta } from '@/components/landing/FinalCta'
@@ -18,7 +20,11 @@ import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSu
 export const revalidate = 3600
 
 export default async function HomePage() {
-  const [payloadConfig, contactSettings] = await Promise.all([config, getContactSettings()])
+  const [payloadConfig, contactSettings, products] = await Promise.all([
+    config,
+    getContactSettings(),
+    getPublishedProducts(),
+  ])
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
@@ -29,32 +35,35 @@ export default async function HomePage() {
       <Header skipAuth />
 
       <main className="flex-grow">
-        {/* 2. Hero Section */}
+        {/* 2. Hero & Interactive Review Sandbox */}
         <Hero />
 
-        {/* 3. Trust / Value Proposition */}
+        {/* 3. Real Conversion Pillars */}
         <ValueProposition />
 
-        {/* 4. Features */}
+        {/* 4. Features & Capabilities */}
         <Features />
 
-        {/* 5. How It Works */}
+        {/* 5. Interactive How It Works */}
         <HowItWorks />
 
-        {/* 6. Product Preview */}
+        {/* 6. Interactive Dashboard Workspace Preview */}
         <ProductPreview />
 
-        {/* 7. Pricing */}
+        {/* 7. Physical NFC Standees & QR Hardware Store */}
+        <HardwareShowcase products={products} />
+
+        {/* 8. Pricing */}
         <Pricing />
 
-        {/* 8. FAQ */}
+        {/* 9. FAQ */}
         <Faq />
 
-        {/* 9. Final CTA */}
+        {/* 10. Final CTA */}
         <FinalCta />
       </main>
 
-      {/* 10. Footer */}
+      {/* 11. Footer */}
       <Footer contactSettings={contactSettings} />
 
       {/* Floating WhatsApp Support */}

@@ -25,6 +25,8 @@ export function Navbar({ products = [], user: initialUser = null }: NavbarProps)
   const [currentUser, setCurrentUser] = useState<NavbarUser | null>(initialUser)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false)
+  const [activeHash, setActiveHash] = useState<string>('')
+  const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
   const isHomePage = pathname === '/'
 
@@ -72,6 +74,43 @@ export function Navbar({ products = [], user: initialUser = null }: NavbarProps)
     }
   }, [pathname])
 
+  // Subtle scroll elevation & active section scroll-spy on homepage
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    if (!isHomePage || typeof IntersectionObserver === 'undefined') {
+      return () => window.removeEventListener('scroll', onScroll)
+    }
+
+    const sectionIds = NAV_LINKS.map((l) => l.href.replace(/^\/?#/, '')).filter(Boolean)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveHash(`#${entry.target.id}`)
+          }
+        }
+      },
+      { rootMargin: '-30% 0px -55% 0px', threshold: 0.05 },
+    )
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      observer.disconnect()
+    }
+  }, [isHomePage])
+
   const getNavHref = (href: string) => {
     if (href.startsWith('#')) {
       return isHomePage ? href : `/${href}`
@@ -101,7 +140,13 @@ export function Navbar({ products = [], user: initialUser = null }: NavbarProps)
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-neutral-200/80 bg-white/90 backdrop-blur-md transition-all">
+    <header
+      className={`sticky top-0 z-50 w-full border-b transition-all duration-200 backdrop-blur-md ${
+        scrolled
+          ? 'border-neutral-200/90 bg-white/95 shadow-sm shadow-neutral-950/5'
+          : 'border-neutral-200/70 bg-white/85'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo / Brand */}
         <Link
@@ -113,17 +158,30 @@ export function Navbar({ products = [], user: initialUser = null }: NavbarProps)
         </Link>
 
         {/* Desktop Navigation Links + Standby Products Menu */}
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Main Navigation">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.label}
-              href={getNavHref(link.href)}
-              onClick={(e) => handleNavClick(e, link.href)}
-              className="text-sm font-medium text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden items-center gap-6 md:flex" aria-label="Main Navigation">
+          {NAV_LINKS.map((link) => {
+            const isSectionActive = isHomePage && activeHash === link.href
+            return (
+              <Link
+                key={link.label}
+                href={getNavHref(link.href)}
+                onClick={(e) => handleNavClick(e, link.href)}
+                className={`relative py-1 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 rounded ${
+                  isSectionActive
+                    ? 'text-indigo-600'
+                    : 'text-neutral-600 hover:text-neutral-900'
+                }`}
+              >
+                {link.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-indigo-600 transition-all duration-200 ${
+                    isSectionActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
+                  }`}
+                />
+              </Link>
+            )
+          })}
 
           {/* Standby Menu: Dynamic Products rendered via SSR */}
           <ProductsStandbyMenu products={products} />
