@@ -227,8 +227,8 @@ en,"Some content"`
     })
   })
 
-  describe('Bulk Import Backend API & Multi-Tenant Security', () => {
-    it('prevents unauthorized cross-vendor imports (Vendor A cannot import to Vendor B business)', async () => {
+  describe('Bulk Import Backend API & Admin-Only Review Permissions', () => {
+    it('prevents non-admin vendors from bulk importing reviews (even for their own business)', async () => {
       // Simulate Vendor A logging in
       const loginRes = await payload.login({
         collection: 'users',
@@ -236,38 +236,93 @@ en,"Some content"`
       })
       const token = loginRes.token
 
-      const req = new Request(`http://localhost:3000/api/businesses/${businessB.id}/bulk-reviews`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `JWT ${token}`,
-          Cookie: `payload-token=${token}`,
-          Origin: 'http://localhost:3000',
-        },
-        body: JSON.stringify({
-          reviews: [{ locale: 'en', review: 'Malicious cross-tenant review' }],
-        }),
-      })
+      for (const targetBusiness of [businessA, businessB]) {
+        const req = new Request(
+          `http://localhost:3000/api/businesses/${targetBusiness.id}/bulk-reviews`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `JWT ${token}`,
+              Cookie: `payload-token=${token}`,
+              Origin: 'http://localhost:3000',
+            },
+            body: JSON.stringify({
+              reviews: [{ locale: 'en', review: 'Vendor-attempted review import' }],
+            }),
+          },
+        )
 
-      const res = await bulkReviewsRoute(req, {
-        params: Promise.resolve({ id: String(businessB.id) }),
+        const res = await bulkReviewsRoute(req, {
+          params: Promise.resolve({ id: String(targetBusiness.id) }),
+        })
+        expect(res.status).toBe(403)
+        const data = await res.json()
+        expect(data.error).toContain('administrators')
+      }
+
+      const historyReq = new Request(
+        `http://localhost:3000/api/businesses/${businessA.id}/bulk-reviews?page=1&limit=5`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `JWT ${token}`,
+            Cookie: `payload-token=${token}`,
+            Origin: 'http://localhost:3000',
+          },
+        },
+      )
+      const historyRes = await getBulkHistoryRoute(historyReq, {
+        params: Promise.resolve({ id: String(businessA.id) }),
       })
-      expect(res.status).toBe(403)
-      const data = await res.json()
-      expect(data.error).toContain('permission')
+      expect(historyRes.status).toBe(403)
     })
 
-    it('allows Vendor A to bulk import reviews into their own business successfully', async () => {
+    it('prevents vendors from adding or modifying savedReviews directly on Businesses', async () => {
+      const createdByVendor = await payload.create({
+        collection: 'businesses',
+        data: {
+          name: `Vendor No Reviews ${Date.now()}`,
+          slug: `vendor-no-reviews-${Date.now()}`,
+          owner: vendorA.id,
+          googleReviewUrl: 'https://g.page/r/test-no-reviews',
+          status: 'active',
+          savedReviews: [{ locale: 'en', review: 'Should be stripped for vendor' }],
+        },
+        user: vendorA,
+        overrideAccess: false,
+      })
+
+      expect(createdByVendor.savedReviews || []).toHaveLength(0)
+
+      // Vendor also cannot overwrite existing savedReviews on businessA
+      const updatedByVendor = await payload.update({
+        collection: 'businesses',
+        id: businessA.id,
+        data: {
+          savedReviews: [{ locale: 'en', review: 'Hijacked by vendor' }],
+        },
+        user: vendorA,
+        overrideAccess: false,
+      })
+
+      expect(updatedByVendor.savedReviews).toHaveLength(1)
+      expect(updatedByVendor.savedReviews?.[0]?.review).toBe(
+        'Pre-existing initial review for testing.',
+      )
+    })
+
+    it('allows Admin users to bulk import reviews into a business successfully', async () => {
       const loginRes = await payload.login({
         collection: 'users',
-        data: { email: vendorA.email, password: 'Password123!' },
+        data: { email: adminUser.email, password: 'Password123!' },
       })
       const token = loginRes.token
 
       const newReviews = [
-        { locale: 'en', review: 'Vendor A New Review 1 - Great!' },
-        { locale: 'hi', review: 'Vendor A New Review 2 - बहुत अच्छा!' },
-        { locale: 'gu', review: 'Vendor A New Review 3 - ખૂબ જ સરસ!' },
+        { locale: 'en', review: 'Admin Imported Review 1 - Great!' },
+        { locale: 'hi', review: 'Admin Imported Review 2 - बहुत अच्छा!' },
+        { locale: 'gu', review: 'Admin Imported Review 3 - ખૂબ જ સરસ!' },
       ]
 
       const req = new Request(`http://localhost:3000/api/businesses/${businessA.id}/bulk-reviews`, {
@@ -306,24 +361,27 @@ en,"Some content"`
       expect(reviewsList.length).toBeGreaterThanOrEqual(4)
       const guReview = reviewsList.find((r) => r.locale === 'gu')
       expect(guReview).toBeDefined()
-      expect(guReview?.review).toBe('Vendor A New Review 3 - ખૂબ જ સરસ!')
+      expect(guReview?.review).toBe('Admin Imported Review 3 - ખૂબ જ સરસ!')
     })
 
-    it('records an audit entry in review-imports collection and retrieves history via GET API', async () => {
+    it('allows Admin to retrieve audit history via GET API', async () => {
       const loginRes = await payload.login({
         collection: 'users',
-        data: { email: vendorA.email, password: 'Password123!' },
+        data: { email: adminUser.email, password: 'Password123!' },
       })
       const token = loginRes.token
 
-      const req = new Request(`http://localhost:3000/api/businesses/${businessA.id}/bulk-reviews?page=1&limit=5`, {
-        method: 'GET',
-        headers: {
-          Authorization: `JWT ${token}`,
-          Cookie: `payload-token=${token}`,
-          Origin: 'http://localhost:3000',
+      const req = new Request(
+        `http://localhost:3000/api/businesses/${businessA.id}/bulk-reviews?page=1&limit=5`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `JWT ${token}`,
+            Cookie: `payload-token=${token}`,
+            Origin: 'http://localhost:3000',
+          },
         },
-      })
+      )
 
       const res = await getBulkHistoryRoute(req, {
         params: Promise.resolve({ id: String(businessA.id) }),

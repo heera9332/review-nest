@@ -268,7 +268,9 @@ export function BusinessFormModal({
         showRatingStars,
         showDescription,
       },
-      savedReviews: savedReviews.filter((r) => r.review.trim().length > 0),
+      ...(isAdmin
+        ? { savedReviews: savedReviews.filter((r) => r.review.trim().length > 0) }
+        : {}),
     }
 
     try {
@@ -394,18 +396,20 @@ export function BusinessFormModal({
             <span>3. Contact &amp; Location</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('prompts')}
-            className={`flex items-center gap-1.5 py-3 border-b-2 px-2 transition whitespace-nowrap cursor-pointer ${
-              activeTab === 'prompts'
-                ? 'border-indigo-600 text-indigo-600 font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>4. Review Prompts</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('prompts')}
+              className={`flex items-center gap-1.5 py-3 border-b-2 px-2 transition whitespace-nowrap cursor-pointer ${
+                activeTab === 'prompts'
+                  ? 'border-indigo-600 text-indigo-600 font-semibold'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>4. Review Prompts</span>
+            </button>
+          )}
         </div>
 
         {/* Form Container */}
@@ -744,8 +748,8 @@ export function BusinessFormModal({
               </div>
             )}
 
-            {/* TAB 4: REVIEW PROMPTS */}
-            {activeTab === 'prompts' && (
+            {/* TAB 4: REVIEW PROMPTS (Admin only) */}
+            {isAdmin && activeTab === 'prompts' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>

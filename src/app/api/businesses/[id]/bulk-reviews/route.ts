@@ -31,6 +31,13 @@ export async function POST(
       )
     }
 
+    if (user.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Only administrators can add or bulk import reviews.' },
+        { status: 403 },
+      )
+    }
+
     // 1. Fetch target business
     let business: any
     try {
@@ -199,6 +206,13 @@ export async function GET(
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Only administrators can access bulk review import history.' },
+        { status: 403 },
+      )
     }
 
     const { searchParams } = new URL(req.url)

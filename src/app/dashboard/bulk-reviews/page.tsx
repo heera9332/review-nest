@@ -29,6 +29,10 @@ export default async function BulkReviewsPage({
     redirect('/login?redirect=/dashboard/bulk-reviews')
   }
 
+  if (user.role !== 'admin') {
+    redirect('/dashboard')
+  }
+
   const resolvedParams = searchParams ? await searchParams : {}
   const targetBusiness =
     typeof resolvedParams.business === 'string'

@@ -88,13 +88,18 @@ export const Businesses: CollectionConfig = {
           }
         }
 
-        // Verification security: non-admins cannot set isVerified on create
+        // Verification & savedReviews security: non-admins cannot set isVerified or savedReviews on create/update
         if (req.user && req.user.role !== 'admin') {
           if (operation === 'create') {
             data = {
               ...data,
               isVerified: false,
+              savedReviews: [],
             }
+          } else if (operation === 'update' && data && 'savedReviews' in data) {
+            const nextData = { ...data }
+            delete nextData.savedReviews
+            data = nextData
           }
         }
         return data
@@ -108,12 +113,14 @@ export const Businesses: CollectionConfig = {
           }
         }
 
-        // Verification security: non-admins cannot modify isVerified
+        // Verification & savedReviews security: non-admins cannot modify isVerified or savedReviews
         if (req.user && req.user.role !== 'admin') {
           if (operation === 'create') {
             data.isVerified = false
+            data.savedReviews = []
           } else if (operation === 'update') {
             delete data.isVerified
+            delete data.savedReviews
           }
         }
         return data

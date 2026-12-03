@@ -40,11 +40,15 @@ export function AppSidebar({
       url: '/dashboard/businesses',
       icon: <Building2 className="size-4" />,
     },
-    {
-      title: 'Bulk Reviews',
-      url: '/dashboard/bulk-reviews',
-      icon: <Layers className="size-4" />,
-    },
+    ...(isAdmin
+      ? [
+          {
+            title: 'Bulk Reviews',
+            url: '/dashboard/bulk-reviews',
+            icon: <Layers className="size-4" />,
+          },
+        ]
+      : []),
     {
       title: 'Customer Feedback',
       url: '/dashboard/reviews',

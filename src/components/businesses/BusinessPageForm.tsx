@@ -326,7 +326,9 @@ export function BusinessPageForm({
         showRatingStars,
         showDescription,
       },
-      savedReviews: savedReviews.filter((r) => r.review.trim().length > 0),
+      ...(isAdmin
+        ? { savedReviews: savedReviews.filter((r) => r.review.trim().length > 0) }
+        : {}),
       logo: logoId || null,
       banner: bannerId || null,
     }
@@ -966,8 +968,9 @@ export function BusinessPageForm({
             </CardContent>
           </Card>
 
-          {/* CARD 4: Review Prompts & Feedback Starters */}
-          <Card className="border-border/80 shadow-xs">
+          {/* CARD 4: Review Prompts & Feedback Starters (Admin only) */}
+          {isAdmin && (
+            <Card className="border-border/80 shadow-xs">
             <CardHeader className="border-b bg-muted/10 pb-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -1236,6 +1239,7 @@ export function BusinessPageForm({
               )}
             </CardContent>
           </Card>
+          )}
         </div>
 
         {/* Right Column (4 cols): Live Preview & Tips */}
@@ -1312,7 +1316,9 @@ export function BusinessPageForm({
                   )}
 
                   {/* Prompt Mockup */}
-                  {savedReviews.length > 0 && savedReviews[0].review && (
+                  {(isAdmin || (Array.isArray(initialData?.savedReviews) && initialData.savedReviews.length > 0)) &&
+                    savedReviews.length > 0 &&
+                    savedReviews[0].review && (
                     <div className="my-3 space-y-1">
                       <div className="rounded-md bg-neutral-50 p-2.5 text-left border border-neutral-100 text-[11px] text-neutral-600 italic">
                         &quot;{savedReviews[0].review}&quot;
@@ -1371,16 +1377,18 @@ export function BusinessPageForm({
         </div>
       </form>
 
-      {/* Bulk Review Import & Direct Save Modal */}
-      <BulkReviewModal
-        isOpen={showBulkModal}
-        onClose={() => setShowBulkModal(false)}
-        currentReviews={savedReviews}
-        onApplyReviews={handleApplyBulkReviews}
-        businessId={isEditing && initialData?.id ? initialData.id : undefined}
-        businessName={name}
-        onDirectSaveSuccess={handleDirectSaveSuccess}
-      />
+      {/* Bulk Review Import & Direct Save Modal (Admin only) */}
+      {isAdmin && (
+        <BulkReviewModal
+          isOpen={showBulkModal}
+          onClose={() => setShowBulkModal(false)}
+          currentReviews={savedReviews}
+          onApplyReviews={handleApplyBulkReviews}
+          businessId={isEditing && initialData?.id ? initialData.id : undefined}
+          businessName={name}
+          onDirectSaveSuccess={handleDirectSaveSuccess}
+        />
+      )}
     </div>
   )
 }

@@ -281,14 +281,16 @@ export function BusinessesPageClient({
             </button>
           </div>
 
-          <Link
-            href="/dashboard/bulk-reviews"
-            className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 py-2 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted"
-            title="Import multiple reviews using JSON or CSV"
-          >
-            <Layers className="h-4 w-4 text-muted-foreground" />
-            <span>Bulk Reviews</span>
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/dashboard/bulk-reviews"
+              className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 py-2 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted"
+              title="Import multiple reviews using JSON or CSV"
+            >
+              <Layers className="h-4 w-4 text-muted-foreground" />
+              <span>Bulk Reviews</span>
+            </Link>
+          )}
 
           <Link
             href="/dashboard/businesses/new"
@@ -835,12 +837,14 @@ export function BusinessesPageClient({
 
                             <DropdownMenuSeparator />
 
-                            <DropdownMenuItem
-                              render={<Link href={`/dashboard/bulk-reviews?business=${b.id}`} />}
-                            >
-                              <Layers className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
-                              <span>Bulk Import Reviews</span>
-                            </DropdownMenuItem>
+                            {isAdmin && (
+                              <DropdownMenuItem
+                                render={<Link href={`/dashboard/bulk-reviews?business=${b.id}`} />}
+                              >
+                                <Layers className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                                <span>Bulk Import Reviews</span>
+                              </DropdownMenuItem>
+                            )}
 
                             <DropdownMenuItem
                               render={<Link href={`/dashboard/reviews?business=${b.id}`} />}
