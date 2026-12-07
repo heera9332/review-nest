@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isStaffUser } from '@/lib/roles'
 
 export const ReviewImports: CollectionConfig = {
   slug: 'review-imports',
@@ -12,16 +13,16 @@ export const ReviewImports: CollectionConfig = {
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false
-      if (user.role === 'admin') return true
+      if (isStaffUser(user)) return true
       return {
         vendor: { equals: user.id },
       }
     },
     create: ({ req: { user } }) => Boolean(user),
-    update: ({ req: { user } }) => user?.role === 'admin',
+    update: ({ req: { user } }) => isStaffUser(user),
     delete: ({ req: { user } }) => {
       if (!user) return false
-      if (user.role === 'admin') return true
+      if (isStaffUser(user)) return true
       return {
         vendor: { equals: user.id },
       }

@@ -1,9 +1,11 @@
 import { getPayload, Payload } from 'payload'
 import config from '@/payload.config'
 import { describe, it, beforeAll, expect } from 'vitest'
+import { Users } from '@/collections/Users'
 
 let payload: Payload
 let adminUser: any
+let employeeUser: any
 let vendorUser: any
 
 describe('Business Verification & Public Visibility', () => {
@@ -25,7 +27,19 @@ describe('Business Verification & Public Visibility', () => {
       overrideAccess: true,
     })
 
-    // 2. Create a Vendor user
+    // 2. Create an Employee user
+    employeeUser = await payload.create({
+      collection: 'users',
+      data: {
+        email: `employee-verif-${timestamp}@example.com`,
+        password: 'Password123!',
+        role: 'employee',
+        name: 'Employee Staff',
+      },
+      overrideAccess: true,
+    })
+
+    // 3. Create a Vendor user
     vendorUser = await payload.create({
       collection: 'users',
       data: {
@@ -265,5 +279,101 @@ describe('Business Verification & Public Visibility', () => {
 
     const adminDocIds = adminResults.docs.map((d) => String(d.id))
     expect(adminDocIds).toContain(String(unverifiedDoc.id))
+  })
+
+  it('grants employee admin-like powers across collections and globals except business verification', async () => {
+    const timestamp = Date.now()
+
+    // Employee can access Payload Admin UI
+    const canAccessAdminUI = await Users.access?.admin?.({
+      req: { user: employeeUser } as any,
+    })
+    expect(canAccessAdminUI).toBe(true)
+
+    // Employee can create a business for another owner and set savedReviews, but cannot verify it
+    const createdByEmployee = await payload.create({
+      collection: 'businesses',
+      data: {
+        name: `Employee Created ${timestamp}`,
+        slug: `employee-created-${timestamp}`,
+        owner: vendorUser.id,
+        googleReviewUrl: 'https://g.page/r/test',
+        status: 'active',
+        isVerified: true,
+        savedReviews: [{ locale: 'en', review: 'Great experience!' }],
+      } as any,
+      user: employeeUser,
+      overrideAccess: false,
+    })
+
+    expect(createdByEmployee.isVerified).toBe(false)
+    expect(createdByEmployee.savedReviews?.length).toBe(1)
+
+    // Employee can view and update any vendor's business (e.g. description & savedReviews), but cannot verify it
+    const updatedByEmployee = await payload.update({
+      collection: 'businesses',
+      id: createdByEmployee.id,
+      data: {
+        description: 'Updated by employee',
+        isVerified: true,
+      } as any,
+      user: employeeUser,
+      overrideAccess: false,
+    })
+
+    expect(updatedByEmployee.description).toBe('Updated by employee')
+    expect(updatedByEmployee.isVerified).toBe(false)
+
+    // Admin verifies the business, then employee cannot revoke verification
+    const verifiedByAdmin = await payload.update({
+      collection: 'businesses',
+      id: createdByEmployee.id,
+      data: { isVerified: true },
+      user: adminUser,
+      overrideAccess: false,
+    })
+    expect(verifiedByAdmin.isVerified).toBe(true)
+
+    const updateAfterVerify = await payload.update({
+      collection: 'businesses',
+      id: createdByEmployee.id,
+      data: {
+        description: 'Edited while verified',
+        isVerified: false,
+      } as any,
+      user: employeeUser,
+      overrideAccess: false,
+    })
+    expect(updateAfterVerify.description).toBe('Edited while verified')
+    expect(updateAfterVerify.isVerified).toBe(true)
+
+    // Employee can read & update globals like ContactSettings
+    const updatedContact = await payload.updateGlobal({
+      slug: 'contact-settings',
+      data: { email: `support-${timestamp}@reviewnest.com` },
+      user: employeeUser,
+      overrideAccess: false,
+    })
+    expect(updatedContact.email).toBe(`support-${timestamp}@reviewnest.com`)
+
+    // Employee can read users and update vendor status, but cannot escalate a user to admin
+    const updatedVendor = await payload.update({
+      collection: 'users',
+      id: vendorUser.id,
+      data: { name: 'Vendor Updated By Employee' },
+      user: employeeUser,
+      overrideAccess: false,
+    })
+    expect(updatedVendor.name).toBe('Vendor Updated By Employee')
+
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: employeeUser.id,
+        data: { role: 'admin' },
+        user: employeeUser,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow(/Only administrators can assign the admin role/i)
   })
 })

@@ -70,6 +70,7 @@ export interface BusinessFormModalProps {
   onSaved: (business: BusinessFormData) => void
   initialData?: BusinessFormData | null
   isAdmin?: boolean
+  canVerify?: boolean
 }
 
 const CATEGORIES = [
@@ -88,6 +89,7 @@ export function BusinessFormModal({
   onSaved,
   initialData,
   isAdmin = false,
+  canVerify = isAdmin,
 }: BusinessFormModalProps) {
   const [activeTab, setActiveTab] = useState<'general' | 'review' | 'contact' | 'prompts'>(
     'general',
@@ -251,7 +253,7 @@ export function BusinessFormModal({
       category,
       description: description.trim(),
       status,
-      ...(isAdmin ? { isVerified } : {}),
+      ...(canVerify ? { isVerified } : {}),
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
       website: website.trim() || undefined,
@@ -530,13 +532,13 @@ export function BusinessFormModal({
                         )}
                       </span>
                       <p className="text-[11px] text-muted-foreground">
-                        {isAdmin
+                        {canVerify
                           ? 'Admin verification: only verified businesses are displayed on public pages.'
                           : 'Verification can only be done by admin. Only verified businesses appear publicly.'}
                       </p>
                     </div>
 
-                    {isAdmin && (
+                    {canVerify && (
                       <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
                         <input
                           type="checkbox"

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isStaffUser } from '@/lib/roles'
 
 export const Analytics: CollectionConfig = {
   slug: 'analytics',
@@ -11,7 +12,7 @@ export const Analytics: CollectionConfig = {
 
   access: {
     read: ({ req }) => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
       if (req.user) {
         return {
           'business.owner': {
@@ -23,7 +24,7 @@ export const Analytics: CollectionConfig = {
     },
     create: () => true,
     update: () => false,
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isStaffUser(req.user),
   },
 
   fields: [

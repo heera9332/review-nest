@@ -44,4 +44,56 @@ describe('Admin-only review adding UI in vendor dashboard', () => {
     rerender(<BusinessesPageClient initialBusinesses={[]} isAdmin={true} />)
     expect(screen.getByRole('link', { name: /Bulk Reviews/i })).toBeTruthy()
   })
+
+  it('allows employee (isAdmin=true, canVerify=false) to manage review prompts and bulk reviews without verification controls', () => {
+    const { container } = render(
+      <BusinessPageForm isEditing={false} isAdmin={true} canVerify={false} />,
+    )
+
+    expect(screen.getByText(/4\. Review Prompts/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Add Review/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Bulk Import \/ Save/i })).toBeTruthy()
+    expect(screen.getByText(/Verification can only be done by admin/i)).toBeTruthy()
+    expect(container.querySelector('input[type="checkbox"].sr-only.peer')).toBeNull()
+
+    cleanup()
+
+    const mockBusiness = {
+      id: 'biz-1',
+      name: 'Acme Cafe',
+      slug: 'acme-cafe',
+      status: 'active',
+      isVerified: false,
+    }
+    const mockStats = {
+      totalViews: 0,
+      totalGoogleClicks: 0,
+      totalQrScans: 0,
+      totalBusinesses: 1,
+      activeCount: 1,
+      googleConnectedCount: 0,
+      avgConversionRate: 0,
+    }
+
+    const { rerender } = render(
+      <BusinessesPageClient
+        initialBusinesses={[mockBusiness]}
+        stats={mockStats}
+        isAdmin={true}
+        canVerify={false}
+      />,
+    )
+    expect(screen.getByRole('link', { name: /Bulk Reviews/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Verify$/i })).toBeNull()
+
+    rerender(
+      <BusinessesPageClient
+        initialBusinesses={[mockBusiness]}
+        stats={mockStats}
+        isAdmin={true}
+        canVerify={true}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /^Verify$/i })).toBeTruthy()
+  })
 })

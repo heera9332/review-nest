@@ -4,6 +4,7 @@ import { headers as getHeaders } from 'next/headers.js'
 import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { AccountView } from './AccountView'
+import { isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export default async function AccountPage() {
   let businessCount = 0
   try {
     const where: Where | undefined =
-      user.role === 'admin' ? undefined : { owner: { equals: user.id } }
+      isStaffUser(user) ? undefined : { owner: { equals: user.id } }
     const businessesRes = await payload.count({
       collection: 'businesses',
       where,

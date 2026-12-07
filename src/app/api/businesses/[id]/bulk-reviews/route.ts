@@ -3,6 +3,7 @@ import { headers as getHeaders } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { validateBulkReviews, type RawReviewItem } from '@/lib/bulk-reviews'
+import { isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,9 +32,9 @@ export async function POST(
       )
     }
 
-    if (user.role !== 'admin') {
+    if (!isStaffUser(user)) {
       return NextResponse.json(
-        { error: 'Only administrators can add or bulk import reviews.' },
+        { error: 'Only administrators or employees can add or bulk import reviews.' },
         { status: 403 },
       )
     }
@@ -60,7 +61,7 @@ export async function POST(
         ? business.owner.id
         : business.owner
 
-    if (user.role !== 'admin' && String(ownerId) !== String(user.id)) {
+    if (!isStaffUser(user) && String(ownerId) !== String(user.id)) {
       return NextResponse.json(
         { error: 'You do not have permission to manage this business.' },
         { status: 403 },
@@ -208,9 +209,9 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isStaffUser(user)) {
       return NextResponse.json(
-        { error: 'Only administrators can access bulk review import history.' },
+        { error: 'Only administrators or employees can access bulk review import history.' },
         { status: 403 },
       )
     }
@@ -224,7 +225,7 @@ export async function GET(
       where: {
         and: [
           { business: { equals: id } },
-          ...(user.role === 'admin' ? [] : [{ vendor: { equals: user.id } }]),
+          ...(isStaffUser(user) ? [] : [{ vendor: { equals: user.id } }]),
         ],
       },
       sort: '-createdAt',

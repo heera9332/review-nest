@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { isStaffUser } from '@/lib/roles'
 
 export const NotificationSettings: GlobalConfig = {
   slug: 'notification-settings',
@@ -8,9 +9,9 @@ export const NotificationSettings: GlobalConfig = {
     description: 'Configure administrative notification recipients and email delivery preferences.',
   },
   access: {
-    // Only admins can view and modify notification settings in the admin panel
-    read: ({ req: { user } }) => Boolean(user?.role === 'admin'),
-    update: ({ req: { user } }) => Boolean(user?.role === 'admin'),
+    // Admins and employees can view and modify notification settings in the admin panel
+    read: ({ req: { user } }) => isStaffUser(user),
+    update: ({ req: { user } }) => isStaffUser(user),
   },
   fields: [
     {

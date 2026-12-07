@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { isStaffUser } from '@/lib/roles'
 
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
@@ -11,7 +12,7 @@ export const Reviews: CollectionConfig = {
 
   access: {
     read: ({ req }): Where | boolean => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
 
       if (req.user) {
         return {
@@ -28,7 +29,7 @@ export const Reviews: CollectionConfig = {
     create: () => true,
 
     update: ({ req }): Where | boolean => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
 
       if (!req.user) return false
 
@@ -40,7 +41,7 @@ export const Reviews: CollectionConfig = {
     },
 
     delete: ({ req }): Where | boolean => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
 
       if (!req.user) return false
 
@@ -75,8 +76,8 @@ export const Reviews: CollectionConfig = {
             data.customerPhone = data.customerPhone.trim() || undefined
           }
 
-          // For unauthenticated or non-admin creates, verify target business is active & verified (or owned by current user)
-          if (req.user?.role !== 'admin' && data.business) {
+          // For unauthenticated or non-staff creates, verify target business is active & verified (or owned by current user)
+          if (!isStaffUser(req.user) && data.business) {
             const businessId =
               typeof data.business === 'object' && data.business !== null
                 ? (data.business as { id: string }).id
@@ -112,7 +113,7 @@ export const Reviews: CollectionConfig = {
     ],
     beforeChange: [
       ({ data, operation, req }) => {
-        if (operation === 'create' && req.user?.role !== 'admin') {
+        if (operation === 'create' && !isStaffUser(req.user)) {
           // Enforce initial 'new' status for public submissions
           data.status = 'new'
           delete data.ownerNotes

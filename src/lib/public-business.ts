@@ -2,6 +2,7 @@ import { cookies as getCookies } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import type { PublicBusinessData } from '@/components/public-review/PublicReviewView'
+import { isStaffUser } from '@/lib/roles'
 
 /**
  * Fetches a business by slug and maps it into PublicBusinessData along with
@@ -38,8 +39,8 @@ export async function getPublicBusinessPageData(slug: string, currentUser?: { id
         ? String((businessDoc.owner as { id: string }).id) === String(currentUser.id)
         : String(businessDoc.owner) === String(currentUser.id)),
   )
-  const isAdmin = currentUser?.role === 'admin'
-  const canPreview = Boolean(isOwner || isAdmin)
+  const isStaff = isStaffUser(currentUser)
+  const canPreview = Boolean(isOwner || isStaff)
 
   let logoUrl: string | undefined
   if (businessDoc.logo && typeof businessDoc.logo === 'object' && 'url' in businessDoc.logo) {

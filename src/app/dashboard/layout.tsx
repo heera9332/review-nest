@@ -16,6 +16,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { FloatingWhatsAppSupport } from '@/components/landing/FloatingWhatsAppSupport'
 import { getContactSettings } from '@/lib/contact'
+import { isStaffUser } from '@/lib/roles'
 import { ExternalLink } from 'lucide-react'
 
 const inter = Inter({
@@ -51,7 +52,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   try {
     const where: Where | undefined =
-      user.role === 'admin' ? undefined : { owner: { equals: user.id } }
+      isStaffUser(user) ? undefined : { owner: { equals: user.id } }
 
     const [countRes, businessesRes, fetchedContactSettings] = await Promise.all([
       payload.count({
@@ -97,7 +98,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <AppSidebar
               businesses={businesses}
               totalBusinessesCount={totalCount}
-              isAdmin={user.role === 'admin'}
+              isAdmin={isStaffUser(user)}
             />
 
             <SidebarInset>

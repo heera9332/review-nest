@@ -14,6 +14,7 @@ import {
   revalidateVariantAfterChange,
   revalidateVariantAfterDelete,
 } from '@/lib/revalidate'
+import { isStaffUser } from '@/lib/roles'
 
 const INR = {
   code: 'INR',
@@ -25,17 +26,17 @@ const INR = {
 type EcommercePluginOptions = NonNullable<Parameters<typeof ecommercePlugin>[0]>
 
 const ecommerceAccess: EcommercePluginOptions['access'] = {
-  adminOnlyFieldAccess: ({ req }) => req.user?.role === 'admin',
+  adminOnlyFieldAccess: ({ req }) => isStaffUser(req.user),
   adminOrPublishedStatus: ({ req }) => {
-    if (req.user?.role === 'admin') return true
+    if (isStaffUser(req.user)) return true
     return { _status: { equals: 'published' } }
   },
-  isAdmin: ({ req }) => req.user?.role === 'admin',
+  isAdmin: ({ req }) => isStaffUser(req.user),
   isDocumentOwner: ({ req }) => {
     if (!req.user) return false
     return { customer: { equals: req.user.id } }
   },
-  isCustomer: ({ req }) => Boolean(req.user && req.user.role !== 'admin'),
+  isCustomer: ({ req }) => Boolean(req.user && !isStaffUser(req.user)),
 }
 
 function appendRevalidateHooks(

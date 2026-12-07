@@ -185,7 +185,7 @@ export interface UserAuthOperations {
 export interface User {
   id: string;
   name?: string | null;
-  role: 'admin' | 'subscriber' | 'vendor';
+  role: 'admin' | 'employee' | 'subscriber' | 'vendor';
   status?: ('active' | 'blocked' | 'pending') | null;
   updatedAt: string;
   createdAt: string;

@@ -57,6 +57,7 @@ export interface DashboardClientViewProps {
   pagination?: PaginationInfo
   stats?: DashboardStats
   isAdmin?: boolean
+  canVerify?: boolean
   initialSearchQuery?: string
   initialStatusFilter?: string
 }
@@ -81,6 +82,7 @@ export function DashboardClientView({
     avgConversionRate: 0,
   },
   isAdmin = false,
+  canVerify = isAdmin,
   initialSearchQuery = '',
   initialStatusFilter = 'all',
 }: DashboardClientViewProps) {
@@ -803,7 +805,7 @@ export function DashboardClientView({
                                     <span>Embed Snippet</span>
                                   </DropdownMenuItem>
 
-                                  {isAdmin && (
+                                  {canVerify && (
                                     <>
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem

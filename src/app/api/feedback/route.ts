@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { getMailTransporter, sendInternalFeedbackNotification, getBaseSiteUrl } from '@/lib/email'
+import { isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
             typeof business.owner === 'object' && business.owner !== null
               ? (business.owner as { id: string }).id
               : business.owner
-          isOwnerOrAdmin = user.role === 'admin' || String(ownerId) === String(user.id)
+          isOwnerOrAdmin = isStaffUser(user) || String(ownerId) === String(user.id)
         }
       } catch {
         // ignore auth error

@@ -9,6 +9,7 @@ import {
   type ReviewBusinessOption,
 } from '@/components/reviews/ReviewsManagementView'
 import type { PaginationInfo } from '@/components/ui/pagination-controls'
+import { isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +51,7 @@ export default async function DashboardReviewsPage({
       : 'all'
 
   // Fetch user's businesses for filtering & scoping
-  const isAdmin = user.role === 'admin'
+  const isAdmin = isStaffUser(user)
   let businesses: ReviewBusinessOption[] = []
   try {
     const bizRes = await payload.find({

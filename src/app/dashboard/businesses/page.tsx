@@ -5,6 +5,7 @@ import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { BusinessesPageClient, BusinessItem } from './BusinessesPageClient'
 import type { PaginationInfo } from '@/components/ui/pagination-controls'
+import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +37,7 @@ export default async function BusinessesPage({
         collection: 'businesses',
         where: {
           and: [
-            ...(user.role === 'admin' ? [] : [{ owner: { equals: user.id } }]),
+            ...(isStaffUser(user) ? [] : [{ owner: { equals: user.id } }]),
             {
               or: [
                 { slug: { equals: target } },
@@ -82,9 +83,9 @@ export default async function BusinessesPage({
       ? resolvedParams.category
       : 'All'
 
-  // Ownership condition: isolated to current vendor unless admin
+  // Ownership condition: isolated to current vendor unless admin or employee
   const ownerCondition: Where | undefined =
-    user.role === 'admin' ? undefined : { owner: { equals: user.id } }
+    isStaffUser(user) ? undefined : { owner: { equals: user.id } }
 
   // 1. Lightweight overview query for top KPI cards & categories across all vendor's businesses
   let totalBusinesses = 0
@@ -240,7 +241,8 @@ export default async function BusinessesPage({
     <BusinessesPageClient
       initialBusinesses={businesses}
       pagination={pagination}
-      isAdmin={user.role === 'admin'}
+      isAdmin={isStaffUser(user)}
+      canVerify={canVerifyBusiness(user)}
       stats={{
         totalViews,
         totalGoogleClicks,

@@ -10,6 +10,7 @@ import {
   revalidateBusinessAfterChange,
   revalidateBusinessAfterDelete,
 } from '@/lib/revalidate'
+import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const Businesses: CollectionConfig = {
   slug: 'businesses',
@@ -22,7 +23,7 @@ export const Businesses: CollectionConfig = {
 
   access: {
     read: ({ req }): Where | boolean => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
 
       if (req.user) {
         return {
@@ -52,7 +53,7 @@ export const Businesses: CollectionConfig = {
     create: ({ req }) => Boolean(req.user),
 
     update: ({ req }) => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
 
       if (!req.user) return false
 
@@ -64,7 +65,7 @@ export const Businesses: CollectionConfig = {
     },
 
     delete: ({ req }) => {
-      if (req.user?.role === 'admin') return true
+      if (isStaffUser(req.user)) return true
 
       if (!req.user) return false
 
@@ -80,7 +81,7 @@ export const Businesses: CollectionConfig = {
     beforeValidate: [
       ({ req, data, operation }) => {
         if (operation === 'create' && req.user) {
-          if (!data?.owner || req.user.role !== 'admin') {
+          if (!data?.owner || !isStaffUser(req.user)) {
             data = {
               ...data,
               owner: req.user.id,
@@ -88,12 +89,25 @@ export const Businesses: CollectionConfig = {
           }
         }
 
-        // Verification & savedReviews security: non-admins cannot set isVerified or savedReviews on create/update
-        if (req.user && req.user.role !== 'admin') {
+        // Verification security: only admins (not employees or vendors) can set/modify isVerified
+        if (req.user && !canVerifyBusiness(req.user)) {
           if (operation === 'create') {
             data = {
               ...data,
               isVerified: false,
+            }
+          } else if (operation === 'update' && data && 'isVerified' in data) {
+            const nextData = { ...data }
+            delete nextData.isVerified
+            data = nextData
+          }
+        }
+
+        // savedReviews security: only staff (admin or employee) can set/modify savedReviews directly
+        if (req.user && !isStaffUser(req.user)) {
+          if (operation === 'create') {
+            data = {
+              ...data,
               savedReviews: [],
             }
           } else if (operation === 'update' && data && 'savedReviews' in data) {
@@ -108,18 +122,25 @@ export const Businesses: CollectionConfig = {
     beforeChange: [
       ({ req, data, operation }) => {
         if (operation === 'create' && req.user) {
-          if (!data?.owner || req.user.role !== 'admin') {
+          if (!data?.owner || !isStaffUser(req.user)) {
             data.owner = req.user.id
           }
         }
 
-        // Verification & savedReviews security: non-admins cannot modify isVerified or savedReviews
-        if (req.user && req.user.role !== 'admin') {
+        // Verification security: only admins (not employees or vendors) can set/modify isVerified
+        if (req.user && !canVerifyBusiness(req.user)) {
           if (operation === 'create') {
             data.isVerified = false
-            data.savedReviews = []
           } else if (operation === 'update') {
             delete data.isVerified
+          }
+        }
+
+        // savedReviews security: only staff (admin or employee) can set/modify savedReviews
+        if (req.user && !isStaffUser(req.user)) {
+          if (operation === 'create') {
+            data.savedReviews = []
+          } else if (operation === 'update') {
             delete data.savedReviews
           }
         }
@@ -282,7 +303,7 @@ export const Businesses: CollectionConfig = {
       required: true,
       index: true,
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isStaffUser(req.user),
       },
     },
     {
@@ -364,8 +385,8 @@ export const Businesses: CollectionConfig = {
       label: 'Verified Business',
       defaultValue: false,
       access: {
-        create: ({ req: { user } }) => user?.role === 'admin',
-        update: ({ req: { user } }) => user?.role === 'admin',
+        create: ({ req: { user } }) => canVerifyBusiness(user),
+        update: ({ req: { user } }) => canVerifyBusiness(user),
       },
       admin: {
         position: 'sidebar',

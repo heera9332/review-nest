@@ -9,6 +9,7 @@ import { NAV_LINKS } from './data'
 import { ProductsStandbyMenu } from './ProductsStandbyMenu'
 import type { Product } from '@/payload-types'
 import { formatProductPrice, getProductImageUrl, getProductUrl } from '@/lib/ecommerce'
+import { isStaffRole } from '@/lib/roles'
 
 export interface NavbarUser {
   email?: string
@@ -198,7 +199,7 @@ export function Navbar({ products = [], user: initialUser = null }: NavbarProps)
           </Link>
           {currentUser ? (
             <>
-              {currentUser.role === 'admin' && (
+              {isStaffRole(currentUser.role) && (
                 <Link
                   href="/admin"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
@@ -329,7 +330,7 @@ export function Navbar({ products = [], user: initialUser = null }: NavbarProps)
             <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-neutral-100">
               {currentUser ? (
                 <>
-                  {currentUser.role === 'admin' && (
+                  {isStaffRole(currentUser.role) && (
                     <Link
                       href="/admin"
                       onClick={() => setMobileMenuOpen(false)}

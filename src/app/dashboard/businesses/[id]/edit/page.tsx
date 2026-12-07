@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { BusinessPageForm } from '@/components/businesses/BusinessPageForm'
 import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
+import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,7 +49,7 @@ export default async function EditBusinessPage({
       ? (businessDoc.owner as { id: string }).id
       : businessDoc.owner
 
-  if (user.role !== 'admin' && String(ownerId) !== String(user.id)) {
+  if (!isStaffUser(user) && String(ownerId) !== String(user.id)) {
     redirect('/dashboard/businesses')
   }
 
@@ -100,7 +101,8 @@ export default async function EditBusinessPage({
     <BusinessPageForm
       initialData={initialData}
       isEditing={true}
-      isAdmin={user.role === 'admin'}
+      isAdmin={isStaffUser(user)}
+      canVerify={canVerifyBusiness(user)}
     />
   )
 }

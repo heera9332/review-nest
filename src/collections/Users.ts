@@ -4,6 +4,7 @@ import {
   sendAdminNewUserEmail,
   getAdminNotificationConfig,
 } from '@/lib/email'
+import { isAdminUser, isStaffUser } from '@/lib/roles'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -89,6 +90,24 @@ export const Users: CollectionConfig = {
   },
 
   hooks: {
+    beforeValidate: [
+      ({ req, data, operation, originalDoc }) => {
+        if (req.user && !isAdminUser(req.user) && data) {
+          if (data.role === 'admin') {
+            throw new Error('Only administrators can assign the admin role')
+          }
+          if (
+            operation === 'update' &&
+            originalDoc?.role === 'admin' &&
+            'role' in data &&
+            data.role !== 'admin'
+          ) {
+            throw new Error('Only administrators can modify an administrator role')
+          }
+        }
+        return data
+      },
+    ],
     beforeChange: [
       ({ req, data, operation }) => {
         if (operation === 'create') {
@@ -154,26 +173,26 @@ export const Users: CollectionConfig = {
     // Anyone can register (sign up)
     create: () => true,
 
-    // Users can read themselves, admins can read all
+    // Users can read themselves, admins and employees can read all
     read: ({ req: { user } }) => {
       if (!user) return false
-      if (user.role === 'admin') return true
+      if (isStaffUser(user)) return true
       return { id: { equals: user.id } }
     },
 
-    // Users can update their own profile, admins can update any
+    // Users can update their own profile, admins and employees can update any
     update: ({ req: { user }, id }) => {
       if (!user) return false
-      if (user.role === 'admin') return true
+      if (isStaffUser(user)) return true
       if (id) return user.id === id
       return { id: { equals: user.id } }
     },
 
-    // Only admins can delete users
-    delete: ({ req: { user } }) => user?.role === 'admin',
+    // Admins and employees can delete users
+    delete: ({ req: { user } }) => isStaffUser(user),
 
-    // Only admins can access Payload admin UI
-    admin: ({ req: { user } }) => user?.role === 'admin',
+    // Admins and employees can access Payload admin UI
+    admin: ({ req: { user } }) => isStaffUser(user),
   },
 
   fields: [
@@ -191,6 +210,10 @@ export const Users: CollectionConfig = {
           value: 'admin',
         },
         {
+          label: 'Employee',
+          value: 'employee',
+        },
+        {
           label: 'User',
           value: 'subscriber',
         },
@@ -203,7 +226,7 @@ export const Users: CollectionConfig = {
       required: true,
       saveToJWT: true,
       access: {
-        update: ({ req: { user } }) => user?.role === 'admin',
+        update: ({ req: { user } }) => isStaffUser(user),
       },
     },
 
@@ -220,7 +243,7 @@ export const Users: CollectionConfig = {
         { label: 'Pending', value: 'pending' },
       ],
       access: {
-        update: ({ req: { user } }) => user?.role === 'admin',
+        update: ({ req: { user } }) => isStaffUser(user),
       },
     },
   ],

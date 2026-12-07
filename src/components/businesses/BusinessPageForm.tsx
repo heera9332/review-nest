@@ -46,6 +46,7 @@ export interface BusinessPageFormProps {
   initialData?: BusinessFormData | null
   isEditing?: boolean
   isAdmin?: boolean
+  canVerify?: boolean
 }
 
 const CATEGORIES = [
@@ -62,6 +63,7 @@ export function BusinessPageForm({
   initialData,
   isEditing = false,
   isAdmin = false,
+  canVerify = isAdmin,
 }: BusinessPageFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -309,7 +311,7 @@ export function BusinessPageForm({
       category,
       description: description.trim(),
       status,
-      ...(isAdmin ? { isVerified } : {}),
+      ...(canVerify ? { isVerified } : {}),
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
       website: website.trim() || undefined,
@@ -594,13 +596,13 @@ export function BusinessPageForm({
                       )}
                     </span>
                     <p className="text-[11px] text-muted-foreground">
-                      {isAdmin
+                      {canVerify
                         ? 'Admin control: Toggle verification to make this business page visible to the public.'
                         : 'Verification can only be done by admin. Only verified businesses are displayed on public pages.'}
                     </p>
                   </div>
 
-                  {isAdmin && (
+                  {canVerify && (
                     <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
                       <input
                         type="checkbox"

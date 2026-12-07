@@ -5,6 +5,7 @@ import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { DashboardClientView, BusinessItem } from './DashboardClientView'
 import type { PaginationInfo } from '@/components/ui/pagination-controls'
+import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,9 +37,9 @@ export default async function DashboardPage({
       ? resolvedParams.status.toLowerCase()
       : 'all'
 
-  // Ownership condition: isolated to current vendor unless admin
+  // Ownership condition: isolated to current vendor unless admin or employee
   const ownerCondition: Where | undefined =
-    user.role === 'admin' ? undefined : { owner: { equals: user.id } }
+    isStaffUser(user) ? undefined : { owner: { equals: user.id } }
 
   // 1. Lightweight overview query for top KPI cards across all vendor's businesses
   let totalBusinesses = 0
@@ -184,7 +185,8 @@ export default async function DashboardPage({
     <DashboardClientView
       initialBusinesses={businesses}
       pagination={pagination}
-      isAdmin={user.role === 'admin'}
+      isAdmin={isStaffUser(user)}
+      canVerify={canVerifyBusiness(user)}
       stats={{
         totalViews,
         totalGoogleClicks,

@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { revalidateContactAfterChange } from '@/lib/revalidate'
+import { isStaffUser } from '@/lib/roles'
 
 export const ContactSettings: GlobalConfig = {
   slug: 'contact-settings',
@@ -11,8 +12,8 @@ export const ContactSettings: GlobalConfig = {
   access: {
     // Anyone can read contact information for display on the website
     read: () => true,
-    // Only administrators can update contact settings
-    update: ({ req: { user } }) => user?.role === 'admin',
+    // Only administrators and employees can update contact settings
+    update: ({ req: { user } }) => isStaffUser(user),
   },
   hooks: {
     afterChange: [revalidateContactAfterChange],

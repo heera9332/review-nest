@@ -14,6 +14,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ExternalLink, LogOut, Building2, LayoutDashboard, Settings, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { isAdminRole, isEmployeeRole, isStaffRole } from '@/lib/roles'
 
 export interface UserNavProps {
   user?: {
@@ -25,7 +26,11 @@ export interface UserNavProps {
 }
 
 export function UserNav({ user }: UserNavProps) {
-  const displayName = user?.name || user?.email?.split('@')[0] || (user?.role === 'admin' ? 'Administrator' : 'Vendor')
+  const isStaff = isStaffRole(user?.role)
+  const displayName =
+    user?.name ||
+    user?.email?.split('@')[0] ||
+    (isAdminRole(user?.role) ? 'Administrator' : isEmployeeRole(user?.role) ? 'Employee' : 'Vendor')
   const email = user?.email || 'vendor@reviewnest.com'
   const initials =
     displayName
@@ -33,7 +38,7 @@ export function UserNav({ user }: UserNavProps) {
       .map((n) => n[0])
       .join('')
       .toUpperCase()
-      .slice(0, 2) || (user?.role === 'admin' ? 'AD' : 'VD')
+      .slice(0, 2) || (isAdminRole(user?.role) ? 'AD' : isEmployeeRole(user?.role) ? 'EM' : 'VD')
 
   const handleLogout = async () => {
     try {
@@ -67,7 +72,7 @@ export function UserNav({ user }: UserNavProps) {
                 <span
                   className={cn(
                     'rounded px-1.5 py-0.5 text-[10px] font-medium capitalize',
-                    user?.role === 'admin'
+                    isStaff
                       ? 'bg-purple-100 text-purple-800'
                       : 'bg-indigo-50 text-indigo-700',
                   )}
@@ -83,7 +88,7 @@ export function UserNav({ user }: UserNavProps) {
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          {user?.role === 'admin' && (
+          {isStaff && (
             <DropdownMenuItem render={<Link href="/admin" />}>
               <ShieldCheck className="mr-2 h-4 w-4 text-purple-600" />
               <span>Payload Admin Panel</span>

@@ -7,6 +7,7 @@ import {
   BulkReviewImportView,
   type BusinessSummary,
 } from '@/components/bulk-reviews/BulkReviewImportView'
+import { isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export default async function BulkReviewsPage({
     redirect('/login?redirect=/dashboard/bulk-reviews')
   }
 
-  if (user.role !== 'admin') {
+  if (!isStaffUser(user)) {
     redirect('/dashboard')
   }
 
@@ -39,12 +40,12 @@ export default async function BulkReviewsPage({
       ? resolvedParams.business.trim()
       : undefined
 
-  // Fetch vendor businesses
+  // Fetch businesses
   let businesses: BusinessSummary[] = []
   try {
     const res = await payload.find({
       collection: 'businesses',
-      where: user.role === 'admin' ? undefined : { owner: { equals: user.id } },
+      where: isStaffUser(user) ? undefined : { owner: { equals: user.id } },
       depth: 0,
       limit: 100,
       overrideAccess: true,

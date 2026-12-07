@@ -58,6 +58,7 @@ export interface BusinessesPageClientProps {
   stats?: BusinessesOverviewStats
   categories?: string[]
   isAdmin?: boolean
+  canVerify?: boolean
   initialSearchQuery?: string
   initialStatusFilter?: string
   initialCategoryFilter?: string
@@ -85,6 +86,7 @@ export function BusinessesPageClient({
   },
   categories = [],
   isAdmin = false,
+  canVerify = isAdmin,
   initialSearchQuery = '',
   initialStatusFilter = 'all',
   initialCategoryFilter = 'All',
@@ -624,7 +626,7 @@ export function BusinessesPageClient({
                     <span>Edit</span>
                   </Link>
 
-                  {isAdmin && (
+                  {canVerify && (
                     <button
                       type="button"
                       disabled={togglingId === b.id}
@@ -868,7 +870,7 @@ export function BusinessesPageClient({
                               <span>Embed Snippet</span>
                             </DropdownMenuItem>
 
-                            {isAdmin && (
+                            {canVerify && (
                               <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem

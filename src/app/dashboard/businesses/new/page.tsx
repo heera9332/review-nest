@@ -4,6 +4,7 @@ import { headers as getHeaders } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { BusinessPageForm } from '@/components/businesses/BusinessPageForm'
+import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,8 @@ export default async function NewBusinessPage() {
     <BusinessPageForm
       initialData={null}
       isEditing={false}
-      isAdmin={user.role === 'admin'}
+      isAdmin={isStaffUser(user)}
+      canVerify={canVerifyBusiness(user)}
     />
   )
 }

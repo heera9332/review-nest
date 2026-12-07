@@ -57,4 +57,35 @@ describe('Payload Authentication Synchronization with Frontend', () => {
     expect(screen.getByText('admin')).toBeDefined()
     expect(screen.getByText('Payload Admin Panel')).toBeDefined()
   })
+
+  it('renders Admin Panel link and employee badge for employee users', () => {
+    render(
+      <Navbar
+        user={{
+          email: 'employee@reviewnest.com',
+          role: 'employee',
+          name: 'Employee Tester',
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Admin Panel')).toBeDefined()
+    expect(screen.getByText('Dashboard')).toBeDefined()
+
+    cleanup()
+
+    render(
+      <UserNav
+        user={{
+          name: 'Employee Tester',
+          email: 'employee@reviewnest.com',
+          role: 'employee',
+        }}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /user account menu/i }))
+    expect(screen.getByText('employee')).toBeDefined()
+    expect(screen.getByText('Payload Admin Panel')).toBeDefined()
+  })
 })
