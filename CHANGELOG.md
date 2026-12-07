@@ -18,6 +18,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Integrated `<FloatingWhatsAppSupport />` into `DashboardLayout` (`src/app/dashboard/layout.tsx`) alongside `getContactSettings()` so support is available across all vendor dashboard pages.
   - Added unit tests for `resolveSupportWhatsApp` and `buildWhatsAppSupportUrl` in `tests/int/whatsapp-order.int.spec.ts`.
 
+## [2026-12-03]
+
+### Added
+- **Home Page Storefront Showcase & Scroll Motion Primitives** (`4b817da`)
+  - Created `HardwareShowcase` (`src/components/landing/HardwareShowcase.tsx`) and wired `getPublishedProducts()` into `src/app/(frontend)/page.tsx` to showcase physical NFC acrylic standees and QR kits from the store (with curated fallback cards when the catalog is empty).
+  - Created `Reveal` (`src/components/landing/Reveal.tsx`) using `IntersectionObserver` for staggered scroll-reveal transitions, alongside CSS animation utilities (`bg-grid-slate`, `accordion-content`, `animate-panel-enter`, `animate-fade-up`, `animate-float-slow`, and `prefers-reduced-motion` support) in `src/app/(frontend)/styles.css`.
+- **Vendor Review Permission Tests** (`71fa827`)
+  - Added `tests/int/vendor-review-permissions.int.spec.tsx` verifying that review prompt forms and bulk import controls are hidden for non-admin vendors and shown for admin users.
+
+### Changed
+- **Interactive Landing Page Redesign** (`4b817da`)
+  - Transformed `ReviewPageMockup` (`src/components/landing/ReviewPageMockup.tsx`) into a live interactive sandbox with business preset switching, 1–3★ Private Feedback Shield vs. 4–5★ Google flow routing, multi-language prompt selection (`English`, `हिन्दी`, `Español`), prompt rotation, clipboard copy, and live funnel telemetry.
+  - Enhanced `ProductPreview` (`src/components/landing/ProductPreview.tsx`) so all four workspace tabs are interactive: searchable/filterable Businesses table, live QR code generation via `qrcode`, customizable `<iframe>` Embed Snippets, and an interactive Private Inbox status cycler (`new` → `reviewed` → `resolved`).
+  - Upgraded `ValueProposition`, `Features`, `HowItWorks`, `Hero`, `FinalCta`, `Pricing` (added Monthly/Annual billing toggle), `Faq` (smooth CSS grid accordion transitions), `Navbar` (active section scroll-spy and scroll elevation), and `src/components/landing/data.ts`.
+- **Admin-Only Review Prompts & Bulk Import Access** (`71fa827`)
+  - Restricted **Bulk Reviews** and **Add Review / Review Prompts** UI controls in `AppSidebar` (`src/components/app-sidebar.tsx`), `BusinessesPageClient` (`src/app/dashboard/businesses/BusinessesPageClient.tsx`), `DashboardClientView` (`src/app/dashboard/DashboardClientView.tsx`), `BusinessPageForm` (`src/components/businesses/BusinessPageForm.tsx`), and `BusinessFormModal` (`src/components/businesses/BusinessFormModal.tsx`) so only `admin` users can add or bulk import reviews inside the vendor dashboard.
+  - Enforced admin-only authorization in `src/app/dashboard/bulk-reviews/page.tsx` (redirects non-admins to `/dashboard`), `src/app/api/businesses/[id]/bulk-reviews/route.ts` (returns `403` for non-admins on `GET` and `POST`), and `src/collections/Businesses.ts` (`beforeValidate` and `beforeChange` hooks strip/prevent `savedReviews` writes by non-admin users).
+  - Updated `tests/int/bulk-reviews.int.spec.ts` to assert non-admin `403` restrictions and admin-only import and `savedReviews` management.
+
 ## [2026-11-27]
 
 ### Added
