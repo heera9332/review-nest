@@ -5,6 +5,11 @@ import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { BusinessesPageClient, BusinessItem } from './BusinessesPageClient'
 import type { PaginationInfo } from '@/components/ui/pagination-controls'
+import {
+  serializeCategoryReference,
+  toCategoryOption,
+  type CategoryOption,
+} from '@/lib/categories'
 import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
@@ -94,7 +99,23 @@ export default async function BusinessesPage({
   let totalViews = 0
   let totalGoogleClicks = 0
   let totalQrScans = 0
-  let categories: string[] = []
+  let categories: CategoryOption[] = []
+
+  try {
+    const categoriesRes = await payload.find({
+      collection: 'categories',
+      sort: 'order',
+      limit: 500,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    categories = categoriesRes.docs
+      .map((c) => toCategoryOption(c))
+      .filter((c): c is CategoryOption => c !== null)
+  } catch (err) {
+    console.error('Failed to query categories in BusinessesPage:', err)
+  }
 
   try {
     const allStatsRes = await payload.find({
@@ -107,7 +128,6 @@ export default async function BusinessesPage({
         stats: true,
         status: true,
         googleReviewUrl: true,
-        category: true,
       },
       overrideAccess: true,
     })
@@ -119,10 +139,6 @@ export default async function BusinessesPage({
     totalViews = allDocs.reduce((acc, b) => acc + (b.stats?.views || 0), 0)
     totalGoogleClicks = allDocs.reduce((acc, b) => acc + (b.stats?.googleClicks || 0), 0)
     totalQrScans = allDocs.reduce((acc, b) => acc + (b.stats?.qrScans || 0), 0)
-
-    categories = Array.from(
-      new Set(allDocs.map((b) => b.category).filter(Boolean))
-    ) as string[]
   } catch (err) {
     console.error('Failed to query overview stats in BusinessesPage:', err)
   }
@@ -137,11 +153,21 @@ export default async function BusinessesPage({
   }
 
   if (searchQuery) {
+    const lowered = searchQuery.toLowerCase()
+    const matchingCategoryIds = categories
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(lowered) || c.slug.toLowerCase().includes(lowered),
+      )
+      .map((c) => c.id)
+
     filterConditions.push({
       or: [
         { name: { contains: searchQuery } },
         { slug: { contains: searchQuery } },
-        { category: { contains: searchQuery } },
+        ...(matchingCategoryIds.length > 0
+          ? [{ category: { in: matchingCategoryIds } }]
+          : []),
       ],
     })
   }
@@ -153,7 +179,15 @@ export default async function BusinessesPage({
   }
 
   if (categoryFilter !== 'All') {
-    filterConditions.push({ category: { equals: categoryFilter } })
+    const matchedCategory = categories.find(
+      (c) =>
+        c.id === categoryFilter ||
+        c.slug === categoryFilter ||
+        c.name.toLowerCase() === categoryFilter.toLowerCase(),
+    )
+    filterConditions.push({
+      category: { equals: matchedCategory ? matchedCategory.id : categoryFilter },
+    })
   }
 
   const where: Where | undefined =
@@ -207,7 +241,7 @@ export default async function BusinessesPage({
       return {
         id: String(doc.id),
         name: doc.name,
-        category: doc.category || undefined,
+        category: serializeCategoryReference(doc.category),
         slug: doc.slug,
         status: doc.status || 'active',
         isVerified: Boolean(doc.isVerified),

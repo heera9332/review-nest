@@ -204,13 +204,33 @@ export const Businesses: CollectionConfig = {
               }
 
               if (adminEmails.length > 0) {
+                let categoryName: string | undefined
+                if (doc.category) {
+                  if (typeof doc.category === 'object' && 'name' in doc.category) {
+                    categoryName = (doc.category.name as string) || undefined
+                  } else if (typeof doc.category === 'string') {
+                    try {
+                      const categoryDoc = await req.payload.findByID({
+                        collection: 'categories',
+                        id: doc.category,
+                        depth: 0,
+                        overrideAccess: true,
+                        req,
+                      })
+                      categoryName = categoryDoc?.name || undefined
+                    } catch {
+                      categoryName = doc.category
+                    }
+                  }
+                }
+
                 try {
                   await sendAdminNewBusinessNotification({
                     adminEmails,
                     businessName: doc.name,
                     businessSlug: doc.slug,
                     businessId: String(doc.id),
-                    category: doc.category,
+                    category: categoryName,
                     contactEmail: doc.email,
                     contactPhone: doc.phone,
                     website: doc.website,
@@ -312,16 +332,9 @@ export const Businesses: CollectionConfig = {
     },
     {
       name: 'category',
-      type: 'select',
-      options: [
-        { label: 'Restaurant', value: 'restaurant' },
-        { label: 'Retail', value: 'retail' },
-        { label: 'Professional Services', value: 'professional-services' },
-        { label: 'Healthcare', value: 'healthcare' },
-        { label: 'Education', value: 'education' },
-        { label: 'Technology', value: 'technology' },
-        { label: 'Other', value: 'other' },
-      ],
+      type: 'relationship',
+      relationTo: 'categories',
+      index: true,
     },
     {
       name: 'email',

@@ -2,6 +2,7 @@ import { cookies as getCookies } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import type { PublicBusinessData } from '@/components/public-review/PublicReviewView'
+import { getCategoryLabel } from '@/lib/categories'
 import { isStaffUser } from '@/lib/roles'
 
 /**
@@ -57,7 +58,7 @@ export async function getPublicBusinessPageData(slug: string, currentUser?: { id
     name: businessDoc.name,
     slug: businessDoc.slug,
     isVerified,
-    category: businessDoc.category || undefined,
+    category: getCategoryLabel(businessDoc.category) || undefined,
     description: businessDoc.description || undefined,
     status: businessDoc.status || 'active',
     email: businessDoc.email || undefined,

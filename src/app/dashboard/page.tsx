@@ -5,6 +5,7 @@ import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { DashboardClientView, BusinessItem } from './DashboardClientView'
 import type { PaginationInfo } from '@/components/ui/pagination-controls'
+import { serializeCategoryReference } from '@/lib/categories'
 import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
@@ -85,11 +86,32 @@ export default async function DashboardPage({
   }
 
   if (searchQuery) {
+    let matchingCategoryIds: string[] = []
+    try {
+      const catRes = await payload.find({
+        collection: 'categories',
+        where: {
+          or: [
+            { name: { contains: searchQuery } },
+            { slug: { contains: searchQuery } },
+          ],
+        },
+        depth: 0,
+        limit: 100,
+        overrideAccess: true,
+      })
+      matchingCategoryIds = catRes.docs.map((c) => String(c.id))
+    } catch {
+      // ignore category lookup errors
+    }
+
     filterConditions.push({
       or: [
         { name: { contains: searchQuery } },
         { slug: { contains: searchQuery } },
-        { category: { contains: searchQuery } },
+        ...(matchingCategoryIds.length > 0
+          ? [{ category: { in: matchingCategoryIds } }]
+          : []),
       ],
     })
   }
@@ -151,7 +173,7 @@ export default async function DashboardPage({
       return {
         id: String(doc.id),
         name: doc.name,
-        category: doc.category || undefined,
+        category: serializeCategoryReference(doc.category),
         slug: doc.slug,
         status: doc.status || 'active',
         isVerified: Boolean(doc.isVerified),

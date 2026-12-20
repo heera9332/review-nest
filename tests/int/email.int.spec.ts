@@ -355,6 +355,14 @@ describe('SMTP and Nodemailer Integration', () => {
       await new Promise((resolve) => setTimeout(resolve, 100))
       sendMailSpy.mockClear()
 
+      const restaurantCategoryRes = await payload.find({
+        collection: 'categories',
+        where: { slug: { equals: 'restaurants-food' } },
+        limit: 1,
+        overrideAccess: true,
+      })
+      const restaurantCategoryId = restaurantCategoryRes.docs[0]?.id
+
       const newBizName = `New Coffee Shop ${timestamp}`
       const newBizSlug = `new-coffee-shop-${timestamp}`
       const business = await payload.create({
@@ -363,7 +371,7 @@ describe('SMTP and Nodemailer Integration', () => {
           name: newBizName,
           slug: newBizSlug,
           owner: owner.id,
-          category: 'restaurant',
+          category: restaurantCategoryId,
           email: 'contact@coffeeshop.com',
           phone: '+1 234 567 890',
           website: 'https://mycoffeeshop.com',

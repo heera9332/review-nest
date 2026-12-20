@@ -4,6 +4,7 @@ import { headers as getHeaders } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { BusinessPageForm } from '@/components/businesses/BusinessPageForm'
+import { toCategoryOption, type CategoryOption } from '@/lib/categories'
 import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
@@ -23,9 +24,27 @@ export default async function NewBusinessPage() {
     redirect('/login?redirect=/dashboard/businesses/new')
   }
 
+  let categories: CategoryOption[] = []
+  try {
+    const categoriesRes = await payload.find({
+      collection: 'categories',
+      sort: 'order',
+      limit: 500,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    categories = categoriesRes.docs
+      .map((c) => toCategoryOption(c))
+      .filter((c): c is CategoryOption => c !== null)
+  } catch (err) {
+    console.error('Failed to load categories in NewBusinessPage:', err)
+  }
+
   return (
     <BusinessPageForm
       initialData={null}
+      categories={categories}
       isEditing={false}
       isAdmin={isStaffUser(user)}
       canVerify={canVerifyBusiness(user)}

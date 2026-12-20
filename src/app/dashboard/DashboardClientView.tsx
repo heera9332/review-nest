@@ -39,6 +39,7 @@ import type { BusinessFormData } from '@/components/businesses/BusinessFormModal
 import { getPublicBusinessUrl, getPublicEmbedUrl, getPublicDisplayHost } from '@/lib/site-url'
 import { BusinessQrCode } from '@/components/qr/BusinessQrCode'
 import { PaginationControls, type PaginationInfo } from '@/components/ui/pagination-controls'
+import { getCategoryLabel } from '@/lib/categories'
 
 export type BusinessItem = BusinessFormData
 
@@ -454,8 +455,8 @@ export function DashboardClientView({
                           </div>
                           <div className="min-w-0">
                             <h4 className="font-semibold text-foreground text-sm truncate">{b.name}</h4>
-                            <span className="text-[11px] text-muted-foreground capitalize">
-                              {b.category || 'General'}
+                            <span className="text-[11px] text-muted-foreground">
+                              {getCategoryLabel(b.category) || 'General'}
                             </span>
                           </div>
                         </div>
@@ -634,8 +635,8 @@ export function DashboardClientView({
                               </div>
                               <div>
                                 <div className="font-semibold text-foreground">{b.name}</div>
-                                <div className="text-[11px] text-muted-foreground capitalize">
-                                  {b.category || 'General'}
+                                <div className="text-[11px] text-muted-foreground">
+                                  {getCategoryLabel(b.category) || 'General'}
                                 </div>
                               </div>
                             </div>

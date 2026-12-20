@@ -5,6 +5,11 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { BusinessPageForm } from '@/components/businesses/BusinessPageForm'
 import type { BusinessFormData } from '@/components/businesses/BusinessFormModal'
+import {
+  serializeCategoryReference,
+  toCategoryOption,
+  type CategoryOption,
+} from '@/lib/categories'
 import { canVerifyBusiness, isStaffUser } from '@/lib/roles'
 
 export const dynamic = 'force-dynamic'
@@ -75,11 +80,28 @@ export default async function EditBusinessPage({
     }
   }
 
+  let categories: CategoryOption[] = []
+  try {
+    const categoriesRes = await payload.find({
+      collection: 'categories',
+      sort: 'order',
+      limit: 500,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    categories = categoriesRes.docs
+      .map((c) => toCategoryOption(c))
+      .filter((c): c is CategoryOption => c !== null)
+  } catch (err) {
+    console.error('Failed to load categories in EditBusinessPage:', err)
+  }
+
   const initialData: BusinessFormData = {
     id: String(businessDoc.id),
     name: businessDoc.name,
     slug: businessDoc.slug,
-    category: businessDoc.category || undefined,
+    category: serializeCategoryReference(businessDoc.category),
     status: businessDoc.status || 'active',
     isVerified: Boolean(businessDoc.isVerified),
     description: businessDoc.description || undefined,
@@ -100,6 +122,7 @@ export default async function EditBusinessPage({
   return (
     <BusinessPageForm
       initialData={initialData}
+      categories={categories}
       isEditing={true}
       isAdmin={isStaffUser(user)}
       canVerify={canVerifyBusiness(user)}

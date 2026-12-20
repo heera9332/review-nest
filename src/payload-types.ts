@@ -75,6 +75,7 @@ export interface Config {
     users: User;
     media: Media;
     businesses: Business;
+    categories: Category;
     analytics: Analytics;
     reviews: Review;
     'review-imports': ReviewImport;
@@ -106,6 +107,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     businesses: BusinessesSelect<false> | BusinessesSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'review-imports': ReviewImportsSelect<false> | ReviewImportsSelect<true>;
@@ -241,8 +243,7 @@ export interface Business {
   slug: string;
   owner: string | User;
   description?: string | null;
-  category?:
-    ('restaurant' | 'retail' | 'professional-services' | 'healthcare' | 'education' | 'technology' | 'other') | null;
+  category?: (string | null) | Category;
   email?: string | null;
   phone?: string | null;
   website?: string | null;
@@ -293,6 +294,26 @@ export interface Business {
      */
     image?: (string | null) | Media;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: string;
+  name: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  description?: string | null;
+  /**
+   * Display sort order for categories in lists and dropdowns.
+   */
+  order?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -697,6 +718,10 @@ export interface PayloadLockedDocument {
         value: string | Business;
       } | null)
     | ({
+        relationTo: 'categories';
+        value: string | Category;
+      } | null)
+    | ({
         relationTo: 'analytics';
         value: string | Analytics;
       } | null)
@@ -886,6 +911,19 @@ export interface BusinessesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  name?: T;
+  generateSlug?: T;
+  slug?: T;
+  description?: T;
+  order?: T;
   updatedAt?: T;
   createdAt?: T;
 }

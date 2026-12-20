@@ -39,6 +39,7 @@ import type { BusinessFormData } from '@/components/businesses/BusinessFormModal
 import { getPublicBusinessUrl, getPublicEmbedUrl, getPublicDisplayHost } from '@/lib/site-url'
 import { BusinessQrCode } from '@/components/qr/BusinessQrCode'
 import { PaginationControls, type PaginationInfo } from '@/components/ui/pagination-controls'
+import { getCategoryLabel, type CategoryOption } from '@/lib/categories'
 
 export type BusinessItem = BusinessFormData
 
@@ -56,7 +57,7 @@ export interface BusinessesPageClientProps {
   initialBusinesses?: BusinessItem[]
   pagination?: PaginationInfo
   stats?: BusinessesOverviewStats
-  categories?: string[]
+  categories?: CategoryOption[]
   isAdmin?: boolean
   canVerify?: boolean
   initialSearchQuery?: string
@@ -434,8 +435,8 @@ export function BusinessesPageClient({
             >
               <option value="All">All Categories</option>
               {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+                <option key={c.id} value={c.id}>
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -496,8 +497,8 @@ export function BusinessesPageClient({
                         <h3 className="font-semibold text-foreground text-sm tracking-tight">
                           {b.name}
                         </h3>
-                        <span className="text-[11px] text-muted-foreground capitalize">
-                          {b.category || 'General Business'}
+                        <span className="text-[11px] text-muted-foreground">
+                          {getCategoryLabel(b.category) || 'General Business'}
                         </span>
                       </div>
                     </div>
@@ -710,8 +711,8 @@ export function BusinessesPageClient({
                           >
                             {b.name}
                           </Link>
-                          <div className="text-[11px] text-muted-foreground capitalize">
-                            {b.category || 'General'}
+                          <div className="text-[11px] text-muted-foreground">
+                            {getCategoryLabel(b.category) || 'General'}
                           </div>
                         </div>
                       </div>

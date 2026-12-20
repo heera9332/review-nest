@@ -4,6 +4,8 @@ import { describe, it, beforeAll, expect } from 'vitest'
 
 let payload: Payload
 let testVendor: any
+let restaurantCategoryId: string
+let retailCategoryId: string
 const testBusinessIds: string[] = []
 let timestamp: number
 
@@ -26,6 +28,21 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
       overrideAccess: true,
     })
 
+    const restaurantCat = await payload.find({
+      collection: 'categories',
+      where: { slug: { equals: 'restaurants-food' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const retailCat = await payload.find({
+      collection: 'categories',
+      where: { slug: { equals: 'shopping-retail' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    restaurantCategoryId = String(restaurantCat.docs[0]?.id)
+    retailCategoryId = String(retailCat.docs[0]?.id)
+
     // Seed 7 test businesses for this vendor with varied statuses and categories
     for (let i = 1; i <= 7; i++) {
       const biz = await payload.create({
@@ -36,7 +53,7 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
           owner: testVendor.id,
           googleReviewUrl: `https://g.page/r/test-${i}`,
           status: i > 5 ? 'inactive' : 'active',
-          category: i <= 3 ? 'restaurant' : 'retail',
+          category: i <= 3 ? restaurantCategoryId : retailCategoryId,
           stats: {
             views: i * 10,
             googleClicks: i * 2,
@@ -154,7 +171,21 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
   })
 
   it('combines search queries with pagination without fetching all records', async () => {
-    // Search for "restaurant" category
+    // Search for "restaurant" category via matching category IDs
+    const matchingCats = await payload.find({
+      collection: 'categories',
+      where: {
+        or: [
+          { name: { contains: 'restaurant' } },
+          { slug: { contains: 'restaurant' } },
+        ],
+      },
+      depth: 0,
+      limit: 50,
+      overrideAccess: true,
+    })
+    const matchingCatIds = matchingCats.docs.map((c) => String(c.id))
+
     const searchRes = await payload.find({
       collection: 'businesses',
       where: {
@@ -165,7 +196,7 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
             or: [
               { name: { contains: 'restaurant' } },
               { slug: { contains: 'restaurant' } },
-              { category: { contains: 'restaurant' } },
+              ...(matchingCatIds.length > 0 ? [{ category: { in: matchingCatIds } }] : []),
             ],
           },
         ],
@@ -176,7 +207,7 @@ describe('Vendor Dashboard Pagination & Partial Document Loading', () => {
       overrideAccess: true,
     })
 
-    // 3 businesses have category "restaurant"
+    // 3 businesses have category "Restaurants & Food"
     expect(searchRes.totalDocs).toBe(3)
     expect(searchRes.totalPages).toBe(2)
     expect(searchRes.docs.length).toBe(2) // Only 2 loaded for page 1

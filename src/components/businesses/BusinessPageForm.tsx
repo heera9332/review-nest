@@ -40,27 +40,25 @@ import type { BusinessFormData } from './BusinessFormModal'
 import { getPublicDisplayHost, getPublicBusinessUrl } from '@/lib/site-url'
 import { SUPPORTED_LANGUAGES, getLanguageLabel } from '@/lib/languages'
 import { downloadFile } from '@/lib/bulk-reviews'
+import {
+  getCategoryId,
+  toCategoryOption,
+  type CategoryOption,
+  type CategoryReference,
+} from '@/lib/categories'
 import { BulkReviewModal } from './BulkReviewModal'
 
 export interface BusinessPageFormProps {
   initialData?: BusinessFormData | null
+  categories?: CategoryOption[]
   isEditing?: boolean
   isAdmin?: boolean
   canVerify?: boolean
 }
 
-const CATEGORIES = [
-  { label: 'Restaurant & Food', value: 'restaurant' },
-  { label: 'Retail & Shopping', value: 'retail' },
-  { label: 'Professional Services', value: 'professional-services' },
-  { label: 'Healthcare & Wellness', value: 'healthcare' },
-  { label: 'Education & Training', value: 'education' },
-  { label: 'Technology & SaaS', value: 'technology' },
-  { label: 'Other', value: 'other' },
-]
-
 export function BusinessPageForm({
   initialData,
+  categories: initialCategories = [],
   isEditing = false,
   isAdmin = false,
   canVerify = isAdmin,
@@ -69,11 +67,35 @@ export function BusinessPageForm({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [categories, setCategories] = useState<CategoryOption[]>(initialCategories)
+
+  React.useEffect(() => {
+    if (initialCategories.length > 0) {
+      setCategories(initialCategories)
+      return
+    }
+    let cancelled = false
+    fetch('/api/categories?limit=500&sort=order')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.docs) return
+        const mapped = (data.docs as unknown[])
+          .map((doc) => toCategoryOption(doc))
+          .filter((doc): doc is CategoryOption => doc !== null)
+        setCategories(mapped)
+      })
+      .catch(() => {
+        // ignore fetch errors
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [initialCategories])
 
   // 1. General Info
   const [name, setName] = useState(initialData?.name || '')
   const [slug, setSlug] = useState(initialData?.slug || '')
-  const [category, setCategory] = useState(initialData?.category || 'other')
+  const [category, setCategory] = useState(getCategoryId(initialData?.category as CategoryReference))
   const [description, setDescription] = useState(initialData?.description || '')
   const [status, setStatus] = useState(initialData?.status || 'active')
   const [isVerified, setIsVerified] = useState(Boolean(initialData?.isVerified))
@@ -308,7 +330,7 @@ export function BusinessPageForm({
     const payloadBody = {
       name: name.trim(),
       slug: slug.trim() || undefined,
-      category,
+      category: category || null,
       description: description.trim(),
       status,
       ...(canVerify ? { isVerified } : {}),
@@ -519,9 +541,10 @@ export function BusinessPageForm({
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   >
-                    {CATEGORIES.map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.label}
+                    <option value="">Select a category</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
                       </option>
                     ))}
                   </select>
@@ -1298,8 +1321,8 @@ export function BusinessPageForm({
                   <h3 className="mt-2.5 text-sm font-bold text-neutral-900">
                     {name || 'Your Business Name'}
                   </h3>
-                  <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600 capitalize mt-1">
-                    {category || 'General Business'}
+                  <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600 mt-1">
+                    {categories.find((c) => c.id === category)?.name || 'General Business'}
                   </span>
 
                   {showDescription && (

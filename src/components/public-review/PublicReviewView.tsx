@@ -512,8 +512,8 @@ export function PublicReviewView({
             {/* Category badge */}
             {business.category && (
               <div className="mt-1.5 flex justify-center">
-                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600 capitalize">
-                  {business.category.replace(/-/g, ' ')}
+                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600">
+                  {business.category}
                 </span>
               </div>
             )}

@@ -20,12 +20,19 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { getPublicDisplayHost } from '@/lib/site-url'
+import {
+  getCategoryId,
+  serializeCategoryReference,
+  toCategoryOption,
+  type CategoryOption,
+  type CategoryReference,
+} from '@/lib/categories'
 
 export interface BusinessFormData {
   id?: string
   name: string
   slug: string
-  category?: string | null
+  category?: CategoryReference
   description?: string | null
   status: string
   isVerified?: boolean
@@ -69,25 +76,17 @@ export interface BusinessFormModalProps {
   onClose: () => void
   onSaved: (business: BusinessFormData) => void
   initialData?: BusinessFormData | null
+  categories?: CategoryOption[]
   isAdmin?: boolean
   canVerify?: boolean
 }
-
-const CATEGORIES = [
-  { label: 'Restaurant & Food', value: 'restaurant' },
-  { label: 'Retail & Shopping', value: 'retail' },
-  { label: 'Professional Services', value: 'professional-services' },
-  { label: 'Healthcare & Wellness', value: 'healthcare' },
-  { label: 'Education & Training', value: 'education' },
-  { label: 'Technology & SaaS', value: 'technology' },
-  { label: 'Other', value: 'other' },
-]
 
 export function BusinessFormModal({
   isOpen,
   onClose,
   onSaved,
   initialData,
+  categories: initialCategories = [],
   isAdmin = false,
   canVerify = isAdmin,
 }: BusinessFormModalProps) {
@@ -96,11 +95,36 @@ export function BusinessFormModal({
   )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [categories, setCategories] = useState<CategoryOption[]>(initialCategories)
+
+  useEffect(() => {
+    if (!isOpen) return
+    if (initialCategories.length > 0) {
+      setCategories(initialCategories)
+      return
+    }
+    let cancelled = false
+    fetch('/api/categories?limit=500&sort=order')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.docs) return
+        const mapped = (data.docs as unknown[])
+          .map((doc) => toCategoryOption(doc))
+          .filter((doc): doc is CategoryOption => doc !== null)
+        setCategories(mapped)
+      })
+      .catch(() => {
+        // ignore fetch errors
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, initialCategories])
 
   // Form Fields
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
-  const [category, setCategory] = useState('other')
+  const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState('active')
   const [isVerified, setIsVerified] = useState(false)
@@ -133,7 +157,7 @@ export function BusinessFormModal({
     if (initialData) {
       setName(initialData.name || '')
       setSlug(initialData.slug || '')
-      setCategory(initialData.category || 'other')
+      setCategory(getCategoryId(initialData.category))
       setDescription(initialData.description || '')
       setStatus(initialData.status || 'active')
       setIsVerified(Boolean(initialData.isVerified))
@@ -167,7 +191,7 @@ export function BusinessFormModal({
       // Reset form for fresh create
       setName('')
       setSlug('')
-      setCategory('other')
+      setCategory('')
       setDescription('')
       setStatus('active')
       setIsVerified(false)
@@ -250,7 +274,7 @@ export function BusinessFormModal({
     const payloadBody = {
       name: name.trim(),
       slug: slug.trim() || undefined,
-      category,
+      category: category || null,
       description: description.trim(),
       status,
       ...(canVerify ? { isVerified } : {}),
@@ -302,7 +326,7 @@ export function BusinessFormModal({
         id: String(data.doc.id),
         name: data.doc.name,
         slug: data.doc.slug,
-        category: data.doc.category,
+        category: serializeCategoryReference(data.doc.category),
         description: data.doc.description,
         status: data.doc.status,
         isVerified: data.doc.isVerified,
@@ -455,9 +479,10 @@ export function BusinessFormModal({
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                     >
-                      {CATEGORIES.map((cat) => (
-                        <option key={cat.value} value={cat.value}>
-                          {cat.label}
+                      <option value="">Select a category</option>
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
                         </option>
                       ))}
                     </select>

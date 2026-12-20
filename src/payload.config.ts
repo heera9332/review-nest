@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 
 import { Analytics } from './collections/Analytics'
 import { Businesses } from './collections/Businesses'
+import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { ReviewImports } from './collections/ReviewImports'
 import { Reviews } from './collections/Reviews'
@@ -37,7 +38,7 @@ export default buildConfig({
       beforeDashboard: ['./components/admin/AnalyticsDashboardWidget#AnalyticsDashboardWidget'],
     },
   },
-  collections: [Users, Media, Businesses, Analytics, Reviews, ReviewImports],
+  collections: [Users, Media, Businesses, Categories, Analytics, Reviews, ReviewImports],
   globals: [ContactSettings, NotificationSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
