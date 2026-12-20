@@ -216,7 +216,31 @@ export interface User {
 export interface Media {
   id: string;
   alt?: string | null;
-  _objectKey?: string | null;
+  /**
+   * Metadata synchronized with the external WordPress Media Library.
+   */
+  wordpress?: {
+    attachmentId?: number | null;
+    slug?: string | null;
+    date?: string | null;
+    url?: string | null;
+    filename?: string | null;
+    mimeType?: string | null;
+    altText?: string | null;
+    caption?: string | null;
+    description?: string | null;
+    /**
+     * WordPress-generated responsive image size URLs.
+     */
+    sizes?: {
+      thumbnail?: string | null;
+      medium?: string | null;
+      mediumLarge?: string | null;
+      large?: string | null;
+      full?: string | null;
+    };
+    syncedAt?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -839,7 +863,29 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
-  _objectKey?: T;
+  wordpress?:
+    | T
+    | {
+        attachmentId?: T;
+        slug?: T;
+        date?: T;
+        url?: T;
+        filename?: T;
+        mimeType?: T;
+        altText?: T;
+        caption?: T;
+        description?: T;
+        sizes?:
+          | T
+          | {
+              thumbnail?: T;
+              medium?: T;
+              mediumLarge?: T;
+              large?: T;
+              full?: T;
+            };
+        syncedAt?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   url?: T;
