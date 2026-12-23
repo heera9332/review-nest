@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import React from 'react'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import {
   PublicReviewView,
   type PublicBusinessData,
@@ -105,5 +105,49 @@ describe('PublicReviewView Session & Shuffle Removal', () => {
     const seen = JSON.parse(stored!)
     expect(seen).toContain('rev-2')
     expect(document.cookie).toContain(sessionKey)
+  })
+
+  it('fills 0 stars by default and keeps internal feedback form hidden until user selects < 4 stars', () => {
+    render(<PublicReviewView business={mockBusiness} />)
+
+    const starButtons = [1, 2, 3, 4, 5].map((star) =>
+      screen.getByRole('button', { name: `Rate ${star} stars` }),
+    )
+
+    // All 5 stars are unfilled by default
+    for (let i = 0; i < 5; i++) {
+      expect(starButtons[i].querySelector('svg')?.getAttribute('class')).toContain('fill-neutral-200')
+    }
+
+    // Internal feedback form is hidden by default; Google review CTA is shown
+    expect(screen.queryByRole('button', { name: /Submit Private Feedback/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /Review Us on Google/i })).toBeDefined()
+
+    // Clicking star 1 shows the internal feedback form
+    fireEvent.click(starButtons[0])
+    expect(screen.getByRole('button', { name: /Submit Private Feedback/i })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /Review Us on Google/i })).toBeNull()
+
+    // Clicking star 4 switches back to the Google review flow
+    fireEvent.click(starButtons[3])
+    expect(screen.queryByRole('button', { name: /Submit Private Feedback/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /Review Us on Google/i })).toBeDefined()
+
+    // Clicking star 3 shows the internal feedback form again
+    fireEvent.click(starButtons[2])
+    expect(screen.getByRole('button', { name: /Submit Private Feedback/i })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /Review Us on Google/i })).toBeNull()
+
+    // Clicking star 5 hides the internal feedback form again
+    fireEvent.click(starButtons[4])
+    expect(screen.queryByRole('button', { name: /Submit Private Feedback/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /Review Us on Google/i })).toBeDefined()
+  })
+
+  it('shows internal feedback form immediately when explicit initialRating < 4 is passed', () => {
+    render(<PublicReviewView business={mockBusiness} initialRating={3} />)
+
+    expect(screen.getByRole('button', { name: /Submit Private Feedback/i })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /Review Us on Google/i })).toBeNull()
   })
 })

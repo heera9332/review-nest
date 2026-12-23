@@ -68,24 +68,25 @@ export function PublicReviewView({
   isEmbed = false,
   isPreview = false,
   initialPromptIndex,
-  initialRating = 5,
+  initialRating,
 }: PublicReviewViewProps) {
   const primaryColor = business.settings?.primaryColor || '#1a73e8'
   const showRatingStars = business.settings?.showRatingStars !== false
   const showDescription = business.settings?.showDescription !== false
 
-  const normalizedInitialRating =
+  const hasExplicitInitialRating =
     typeof initialRating === 'number' && initialRating >= 1 && initialRating <= 5
-      ? Math.round(initialRating)
-      : 5
+
+  const normalizedInitialRating = hasExplicitInitialRating ? Math.round(initialRating) : 0
 
   const [rating, setRating] = useState(normalizedInitialRating)
+  const [hasSelectedRating, setHasSelectedRating] = useState(hasExplicitInitialRating)
   const [hoverRating, setHoverRating] = useState<number | null>(null)
   const [copiedReview, setCopiedReview] = useState(false)
   const [copiedPageLink, setCopiedPageLink] = useState(false)
   const [redirectNotice, setRedirectNotice] = useState<string | null>(null)
 
-  // Internal feedback state (triggered when rating < 4)
+  // Internal feedback state (triggered when user selects rating < 4)
   const [feedbackText, setFeedbackText] = useState('')
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
@@ -94,7 +95,7 @@ export function PublicReviewView({
   const [feedbackError, setFeedbackError] = useState<string | null>(null)
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false)
 
-  const isInternalFeedbackMode = showRatingStars && rating < 4
+  const isInternalFeedbackMode = showRatingStars && hasSelectedRating && rating > 0 && rating < 4
 
   // Locales for saved review templates
   const allSavedReviews = business.savedReviews || []
@@ -273,6 +274,7 @@ export function PublicReviewView({
 
   const handleRatingSelect = (selectedStar: number) => {
     setRating(selectedStar)
+    setHasSelectedRating(true)
     setFeedbackError(null)
     if (selectedStar >= 4) {
       setFeedbackSubmitted(false)
@@ -347,7 +349,7 @@ export function PublicReviewView({
       businessId: business.id,
       slug: business.slug,
       event: 'google_click',
-      rating,
+      rating: rating > 0 ? rating : undefined,
       source: isEmbed ? 'embed' : 'web',
       locale: selectedLocale,
     })
