@@ -124,6 +124,8 @@ export function PublicReviewView({
   const [generationKey, setGenerationKey] = useState(0)
   const [displayedPromptText, setDisplayedPromptText] = useState('')
   const [isStreamingPrompt, setIsStreamingPrompt] = useState(false)
+  const [consumedPromptIds, setConsumedPromptIds] = useState<string[]>([])
+  const consumedPromptIdsRef = useRef<Set<string>>(new Set())
   const streamIntervalRef = useRef<number | null>(null)
 
   const stopStreaming = (finalText?: string) => {
@@ -210,11 +212,19 @@ export function PublicReviewView({
 
     const sessionKey = `rn_seen_prompts_${business.id}_${selectedLocale}`
     let seenIdentifiers = readSeenPromptIds(sessionKey)
+    const availablePrompts = filteredPrompts
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !consumedPromptIdsRef.current.has(getPromptId(item)))
+
+    if (availablePrompts.length === 0) {
+      setReviewText('')
+      return
+    }
 
     // Filter prompts that haven't been shown in this session yet
-    const unseenPrompts = filteredPrompts
-      .map((item, index) => ({ item, index }))
-      .filter(({ item }) => !seenIdentifiers.includes(getPromptId(item)))
+    const unseenPrompts = availablePrompts.filter(
+      ({ item }) => !seenIdentifiers.includes(getPromptId(item)),
+    )
 
     let chosenIndex: number
 
@@ -231,6 +241,7 @@ export function PublicReviewView({
 
     if (
       initialCandidate !== null &&
+      !consumedPromptIdsRef.current.has(getPromptId(filteredPrompts[initialCandidate])) &&
       !seenIdentifiers.includes(getPromptId(filteredPrompts[initialCandidate]))
     ) {
       chosenIndex = initialCandidate
@@ -241,10 +252,10 @@ export function PublicReviewView({
       chosenIndex = randomCandidate.index
       seenIdentifiers.push(getPromptId(randomCandidate.item))
     } else {
-      // All prompts have been shown in this session: reset cycle and pick a random one
-      chosenIndex = Math.floor(Math.random() * filteredPrompts.length)
-      const chosenItem = filteredPrompts[chosenIndex]
-      seenIdentifiers = [getPromptId(chosenItem)]
+      // All available prompts have been shown in this session: reset cycle and pick a random one
+      const randomCandidate = availablePrompts[Math.floor(Math.random() * availablePrompts.length)]
+      chosenIndex = randomCandidate.index
+      seenIdentifiers = [getPromptId(randomCandidate.item)]
     }
 
     persistSeenPromptIds(sessionKey, seenIdentifiers)
@@ -255,6 +266,9 @@ export function PublicReviewView({
 
   const currentPrompt = filteredPrompts[currentPromptIndex] || filteredPrompts[0]
   const activePromptReview = currentPrompt?.review || ''
+  const hasUnconsumedPrompts = filteredPrompts.some(
+    (item) => !consumedPromptIds.includes(getPromptId(item)),
+  )
 
   // Animate review notes text with an LLM-style streaming effect
   useEffect(() => {
@@ -321,15 +335,28 @@ export function PublicReviewView({
       return
     }
 
+    const availablePrompts = filteredPrompts
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !consumedPromptIdsRef.current.has(getPromptId(item)))
+
+    if (availablePrompts.length === 0) return
+
+    if (availablePrompts.length === 1) {
+      const onlyPrompt = availablePrompts[0]
+      setCurrentPromptIndex(onlyPrompt.index)
+      setReviewText(onlyPrompt.item.review)
+      setCopiedReview(false)
+      setGenerationKey((prev) => prev + 1)
+      return
+    }
+
     const sessionKey = `rn_seen_prompts_${business.id}_${selectedLocale}`
     let seenIdentifiers = readSeenPromptIds(sessionKey)
 
-    const unseenPrompts = filteredPrompts
-      .map((item, index) => ({ item, index }))
-      .filter(
-        ({ item, index }) =>
-          index !== currentPromptIndex && !seenIdentifiers.includes(getPromptId(item)),
-      )
+    const unseenPrompts = availablePrompts.filter(
+      ({ item, index }) =>
+        index !== currentPromptIndex && !seenIdentifiers.includes(getPromptId(item)),
+    )
 
     let chosenIndex: number
 
@@ -338,11 +365,10 @@ export function PublicReviewView({
       chosenIndex = randomCandidate.index
       seenIdentifiers.push(getPromptId(randomCandidate.item))
     } else {
-      // All prompts have been shown in this session: reset cycle and pick a different random one
-      const otherPrompts = filteredPrompts
-        .map((item, index) => ({ item, index }))
-        .filter(({ index }) => index !== currentPromptIndex)
-      const randomCandidate = otherPrompts[Math.floor(Math.random() * otherPrompts.length)]
+      // All remaining prompts have been shown in this session: reset cycle and pick a different random one
+      const otherPrompts = availablePrompts.filter(({ index }) => index !== currentPromptIndex)
+      const pool = otherPrompts.length > 0 ? otherPrompts : availablePrompts
+      const randomCandidate = pool[Math.floor(Math.random() * pool.length)]
       chosenIndex = randomCandidate.index
       seenIdentifiers = [getPromptId(randomCandidate.item)]
     }
@@ -469,14 +495,31 @@ export function PublicReviewView({
       stopStreaming(reviewText)
     }
 
-    // Track redirect to Google in internal business stats
+    const promptToConsume =
+      currentPrompt && !consumedPromptIdsRef.current.has(getPromptId(currentPrompt))
+        ? currentPrompt
+        : null
+
+    if (promptToConsume) {
+      const consumedKey = getPromptId(promptToConsume)
+      consumedPromptIdsRef.current.add(consumedKey)
+      setConsumedPromptIds((prev) => (prev.includes(consumedKey) ? prev : [...prev, consumedKey]))
+    }
+
+    // Track redirect to Google and delete the generated saved review from database
     trackEvent({
       businessId: business.id,
       slug: business.slug,
       event: 'google_click',
       rating: rating > 0 ? rating : undefined,
       source: isEmbed ? 'embed' : 'web',
-      locale: selectedLocale,
+      locale: promptToConsume?.locale || selectedLocale,
+      ...(promptToConsume
+        ? {
+            reviewId: promptToConsume.id || undefined,
+            reviewText: promptToConsume.review,
+          }
+        : {}),
     })
     if (textToCopy) {
       try {
@@ -886,7 +929,7 @@ export function PublicReviewView({
                         )}
                       </label>
                       <div className="flex items-center gap-2">
-                        {filteredPrompts.length > 0 && (
+                        {hasUnconsumedPrompts && (
                           <button
                             type="button"
                             onClick={handleRegeneratePrompt}

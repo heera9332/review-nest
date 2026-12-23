@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { businessId, slug, event, rating, source, locale } = body
+    const { businessId, slug, event, rating, source, locale, reviewId, reviewText } = body
 
     if (!businessId && !slug) {
       return NextResponse.json({ error: 'Missing businessId or slug' }, { status: 400 })
@@ -92,13 +92,49 @@ export async function POST(req: Request) {
       updatedStats.views += 1 // Every QR scan also counts as a view
     }
 
-    // Update aggregated stats on business
+    const updateData: Record<string, unknown> = {
+      stats: updatedStats,
+    }
+
+    let deletedReview = false
+    if (
+      event === 'google_click' &&
+      Array.isArray(business.savedReviews) &&
+      business.savedReviews.length > 0
+    ) {
+      const normalizedReviewId = typeof reviewId === 'string' ? reviewId.trim() : ''
+      const normalizedReviewText = typeof reviewText === 'string' ? reviewText.trim() : ''
+      const normalizedLocale = typeof locale === 'string' ? locale.trim() : ''
+
+      let removeIndex = -1
+      if (normalizedReviewId) {
+        removeIndex = business.savedReviews.findIndex(
+          (item: { id?: string | null }) =>
+            item?.id != null && String(item.id) === normalizedReviewId,
+        )
+      } else if (normalizedReviewText) {
+        removeIndex = business.savedReviews.findIndex(
+          (item: { locale?: string | null; review?: string | null }) =>
+            typeof item?.review === 'string' &&
+            item.review.trim() === normalizedReviewText &&
+            (!normalizedLocale || item.locale === normalizedLocale),
+        )
+      }
+
+      if (removeIndex >= 0) {
+        updateData.savedReviews = [
+          ...business.savedReviews.slice(0, removeIndex),
+          ...business.savedReviews.slice(removeIndex + 1),
+        ]
+        deletedReview = true
+      }
+    }
+
+    // Update aggregated stats (and remove consumed saved review on google_click)
     await payload.update({
       collection: 'businesses',
       id: business.id,
-      data: {
-        stats: updatedStats,
-      },
+      data: updateData,
       context: { disableRevalidate: true },
       overrideAccess: true,
     })
@@ -124,6 +160,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({
       success: true,
       stats: updatedStats,
+      ...(event === 'google_click' ? { deletedReview } : {}),
     })
 
     // If event is view or qr_scan, set session cookie (omitting maxAge/expires makes it a session cookie)

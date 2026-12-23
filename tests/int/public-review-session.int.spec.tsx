@@ -266,4 +266,93 @@ describe('PublicReviewView Session, Streaming & Regenerate', () => {
     expect(screen.getByRole('button', { name: /Submit Private Feedback/i })).toBeDefined()
     expect(screen.queryByRole('button', { name: /Review Us on Google/i })).toBeNull()
   })
+
+  it('sends active reviewId and reviewText on Review Us on Google click, keeps text visible, skips consumed review on regenerate, and hides regenerate after consuming last review', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+    const openMock = vi.fn()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('open', openMock)
+    Object.assign(navigator, { clipboard: { writeText }, sendBeacon: undefined })
+
+    vi.useFakeTimers()
+    try {
+      render(
+        <PublicReviewView
+          business={{
+            ...mockBusiness,
+            savedReviews: [
+              { id: 'rev-1', locale: 'en', review: 'Review Number 1: Amazing coffee!' },
+              { id: 'rev-2', locale: 'en', review: 'Review Number 2: Great friendly staff!' },
+            ],
+          }}
+          initialPromptIndex={0}
+        />,
+      )
+
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+      expect(textarea.value).toBe('Review Number 1: Amazing coffee!')
+
+      // Click "Review Us on Google"
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Review Us on Google/i }))
+      })
+
+      const googleClickCalls = fetchMock.mock.calls.filter(([url, opts]) => {
+        if (url !== '/api/track') return false
+        const body = JSON.parse(opts.body)
+        return body.event === 'google_click'
+      })
+      expect(googleClickCalls).toHaveLength(1)
+      const firstPayload = JSON.parse(googleClickCalls[0][1].body)
+      expect(firstPayload.reviewId).toBe('rev-1')
+      expect(firstPayload.reviewText).toBe('Review Number 1: Amazing coffee!')
+      expect(firstPayload.locale).toBe('en')
+
+      // Textarea keeps the copied review visible
+      expect(textarea.value).toBe('Review Number 1: Amazing coffee!')
+
+      // Double-clicking does not re-send the already consumed reviewId
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Review Us on Google/i }))
+      })
+      const googleClickCallsAfterDouble = fetchMock.mock.calls.filter(([url, opts]) => {
+        if (url !== '/api/track') return false
+        const body = JSON.parse(opts.body)
+        return body.event === 'google_click'
+      })
+      expect(googleClickCallsAfterDouble).toHaveLength(2)
+      const secondClickPayload = JSON.parse(googleClickCallsAfterDouble[1][1].body)
+      expect(secondClickPayload.reviewId).toBeUndefined()
+      expect(secondClickPayload.reviewText).toBeUndefined()
+
+      // Clicking Regenerate moves to the remaining unconsumed review (rev-2)
+      fireEvent.click(screen.getByRole('button', { name: /Regenerate review/i }))
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(textarea.value).toBe('Review Number 2: Great friendly staff!')
+
+      // Consuming rev-2 deletes it and hides the Regenerate Review button
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Review Us on Google/i }))
+      })
+      const finalGoogleCalls = fetchMock.mock.calls.filter(([url, opts]) => {
+        if (url !== '/api/track') return false
+        const body = JSON.parse(opts.body)
+        return body.event === 'google_click'
+      })
+      expect(finalGoogleCalls).toHaveLength(3)
+      const lastPayload = JSON.parse(finalGoogleCalls[2][1].body)
+      expect(lastPayload.reviewId).toBe('rev-2')
+      expect(lastPayload.reviewText).toBe('Review Number 2: Great friendly staff!')
+      expect(screen.queryByRole('button', { name: /Regenerate review/i })).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

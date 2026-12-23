@@ -146,4 +146,144 @@ describe('Business Stats & Internal Tracking', () => {
     expect(data.success).toBe(true)
     expect(data.stats.qrScans).toBeGreaterThanOrEqual(1)
   })
+
+  it('deletes only the matching saved review from database when google_click includes reviewId or reviewText', async () => {
+    const users = await payload.find({
+      collection: 'users',
+      limit: 1,
+    })
+    const userId = users.docs[0]?.id
+
+    const biz = await payload.create({
+      collection: 'businesses',
+      data: {
+        name: 'Delete Review Test Cafe',
+        slug: `delete-review-test-${Date.now()}`,
+        owner: userId,
+        googleReviewUrl: 'https://g.page/r/delete-test',
+        status: 'active',
+        isVerified: true,
+        savedReviews: [
+          { locale: 'en', review: 'First generated review to delete by id.' },
+          { locale: 'en', review: 'Second generated review to keep first.' },
+          { locale: 'hi', review: 'Bahut accha anubhav raha!' },
+        ],
+      },
+      overrideAccess: true,
+    })
+
+    const bizId = String(biz.id)
+    const firstId = String(biz.savedReviews?.[0]?.id)
+    const secondId = String(biz.savedReviews?.[1]?.id)
+    const thirdId = String(biz.savedReviews?.[2]?.id)
+    expect(firstId).toBeTruthy()
+    expect(secondId).toBeTruthy()
+    expect(thirdId).toBeTruthy()
+
+    // 1. Delete first review by reviewId
+    const res1 = await trackRoute(
+      new Request('http://localhost:3000/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: bizId,
+          event: 'google_click',
+          rating: 5,
+          source: 'web',
+          locale: 'en',
+          reviewId: firstId,
+          reviewText: 'First generated review to delete by id.',
+        }),
+      }),
+    )
+    expect(res1.status).toBe(200)
+    const data1 = await res1.json()
+    expect(data1.deletedReview).toBe(true)
+
+    let afterFirst = await payload.findByID({
+      collection: 'businesses',
+      id: bizId,
+      overrideAccess: true,
+    })
+    expect(afterFirst.savedReviews?.map((r) => String(r.id))).toEqual([secondId, thirdId])
+
+    // 2. Repeating the same deleted reviewId is idempotent and does not delete other reviews
+    const resRepeat = await trackRoute(
+      new Request('http://localhost:3000/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: bizId,
+          event: 'google_click',
+          locale: 'en',
+          reviewId: firstId,
+          reviewText: 'Second generated review to keep first.',
+        }),
+      }),
+    )
+    expect(resRepeat.status).toBe(200)
+    const dataRepeat = await resRepeat.json()
+    expect(dataRepeat.deletedReview).toBe(false)
+
+    let afterRepeat = await payload.findByID({
+      collection: 'businesses',
+      id: bizId,
+      overrideAccess: true,
+    })
+    expect(afterRepeat.savedReviews?.map((r) => String(r.id))).toEqual([secondId, thirdId])
+
+    // 3. Fallback: delete by reviewText + locale when reviewId is omitted
+    const resFallback = await trackRoute(
+      new Request('http://localhost:3000/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: bizId,
+          event: 'google_click',
+          locale: 'hi',
+          reviewText: 'Bahut accha anubhav raha!',
+        }),
+      }),
+    )
+    expect(resFallback.status).toBe(200)
+    const dataFallback = await resFallback.json()
+    expect(dataFallback.deletedReview).toBe(true)
+
+    let afterFallback = await payload.findByID({
+      collection: 'businesses',
+      id: bizId,
+      overrideAccess: true,
+    })
+    expect(afterFallback.savedReviews?.map((r) => String(r.id))).toEqual([secondId])
+
+    // 4. Delete the last remaining review -> savedReviews becomes empty array
+    const resLast = await trackRoute(
+      new Request('http://localhost:3000/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: bizId,
+          event: 'google_click',
+          reviewId: secondId,
+        }),
+      }),
+    )
+    expect(resLast.status).toBe(200)
+    const dataLast = await resLast.json()
+    expect(dataLast.deletedReview).toBe(true)
+
+    const afterLast = await payload.findByID({
+      collection: 'businesses',
+      id: bizId,
+      overrideAccess: true,
+    })
+    expect(afterLast.savedReviews || []).toHaveLength(0)
+
+    // Cleanup test business
+    await payload.delete({
+      collection: 'businesses',
+      id: bizId,
+      overrideAccess: true,
+    })
+  })
 })

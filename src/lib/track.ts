@@ -10,6 +10,8 @@ export interface TrackEventParams {
   rating?: number
   source?: string
   locale?: string
+  reviewId?: string
+  reviewText?: string
 }
 
 export function trackEvent(params: TrackEventParams): void {
