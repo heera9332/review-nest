@@ -355,4 +355,45 @@ describe('PublicReviewView Session, Streaming & Regenerate', () => {
       vi.useRealTimers()
     }
   })
+
+  it('disables Google Review and shows recharge/contact message when all saved reviews are used', () => {
+    render(
+      <PublicReviewView
+        business={{
+          ...mockBusiness,
+          savedReviews: [],
+        }}
+        supportContact={{
+          whatsapp: '+919876543210',
+          email: 'support@reviewnest.com',
+          phone: '+919876543210',
+        }}
+      />,
+    )
+
+    // Google Review flow is disabled
+    expect(screen.queryByRole('button', { name: /Review Us on Google/i })).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Regenerate review/i })).toBeNull()
+
+    // Recharge / contact message is displayed with company contact links
+    expect(screen.getByText(/Review credits exhausted/i)).toBeDefined()
+    expect(screen.getByText(/recharge or add more credits/i)).toBeDefined()
+    const whatsappLink = screen.getByRole('link', { name: /Recharge via WhatsApp/i })
+    expect(whatsappLink.getAttribute('href')).toContain('wa.me/919876543210')
+    expect(whatsappLink.getAttribute('href')).toContain(encodeURIComponent(mockBusiness.slug))
+    expect(screen.getByRole('link', { name: /Email Support/i }).getAttribute('href')).toContain(
+      'mailto:support@reviewnest.com',
+    )
+    expect(screen.getByRole('link', { name: /Call Support/i }).getAttribute('href')).toBe(
+      'tel:+919876543210',
+    )
+    expect(screen.getByRole('link', { name: /Contact Company/i }).getAttribute('href')).toBe(
+      '/contact',
+    )
+
+    // Internal private feedback (< 4 stars) still works
+    fireEvent.click(screen.getByRole('button', { name: 'Rate 2 stars' }))
+    expect(screen.getByRole('button', { name: /Submit Private Feedback/i })).toBeDefined()
+  })
 })

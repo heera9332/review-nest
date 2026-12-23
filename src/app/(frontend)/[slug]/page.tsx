@@ -77,7 +77,7 @@ export default async function PublicBusinessPage({ params }: PageProps) {
     notFound()
   }
 
-  const { businessDoc, businessData, isVerified, canPreview, initialPromptIndex } = data
+  const { businessDoc, businessData, isVerified, canPreview, initialPromptIndex, supportContact } = data
 
   // Handle inactive or suspended status
   if (businessDoc.status && businessDoc.status !== 'active') {
@@ -139,6 +139,7 @@ export default async function PublicBusinessPage({ params }: PageProps) {
   return (
     <PublicReviewView
       business={businessData}
+      supportContact={supportContact}
       isPreview={!isVerified && canPreview}
       initialPromptIndex={initialPromptIndex}
     />

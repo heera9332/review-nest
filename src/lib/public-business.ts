@@ -1,7 +1,8 @@
 import { cookies as getCookies } from 'next/headers.js'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import type { PublicBusinessData } from '@/components/public-review/PublicReviewView'
+import { getContactSettings } from '@/lib/contact'
+import type { PublicBusinessData, SupportContactData } from '@/components/public-review/PublicReviewView'
 import { getCategoryLabel } from '@/lib/categories'
 import { isStaffUser } from '@/lib/roles'
 
@@ -107,11 +108,25 @@ export async function getPublicBusinessPageData(slug: string, currentUser?: { id
     }
   }
 
+  let supportContact: SupportContactData | undefined
+  if (allSavedReviews.length === 0) {
+    const contactSettings = await getContactSettings()
+    if (contactSettings) {
+      supportContact = {
+        email: contactSettings.email,
+        phone: contactSettings.phone,
+        whatsapp: contactSettings.whatsapp,
+        whatsappOrderNumber: contactSettings.whatsappOrderNumber,
+      }
+    }
+  }
+
   return {
     businessDoc,
     businessData,
     isVerified,
     canPreview,
     initialPromptIndex,
+    supportContact,
   }
 }

@@ -54,7 +54,7 @@ export default async function InternalFeedbackPage({ params, searchParams }: Pag
     notFound()
   }
 
-  const { businessData, isVerified, canPreview, initialPromptIndex } = data
+  const { businessData, isVerified, canPreview, initialPromptIndex, supportContact } = data
 
   if (businessData.status && businessData.status !== 'active') {
     return (
@@ -86,6 +86,7 @@ export default async function InternalFeedbackPage({ params, searchParams }: Pag
   return (
     <PublicReviewView
       business={businessData}
+      supportContact={supportContact}
       isPreview={!isVerified && canPreview}
       initialPromptIndex={initialPromptIndex}
       initialRating={initialRating}

@@ -43,7 +43,7 @@ export default async function EmbedBusinessPage({ params }: PageProps) {
     notFound()
   }
 
-  const { businessDoc, businessData, initialPromptIndex } = data
+  const { businessDoc, businessData, initialPromptIndex, supportContact } = data
 
   if (businessDoc.status && businessDoc.status !== 'active') {
     return (
@@ -66,7 +66,12 @@ export default async function EmbedBusinessPage({ params }: PageProps) {
 
   return (
     <div className="p-2 bg-transparent">
-      <PublicReviewView business={businessData} isEmbed={true} initialPromptIndex={initialPromptIndex} />
+      <PublicReviewView
+        business={businessData}
+        supportContact={supportContact}
+        isEmbed={true}
+        initialPromptIndex={initialPromptIndex}
+      />
     </div>
   )
 }

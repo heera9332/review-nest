@@ -22,6 +22,18 @@ import {
 } from 'lucide-react'
 import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
 import { trackEvent } from '@/lib/track'
+import {
+  buildWhatsAppSupportUrl,
+  resolveSupportWhatsApp,
+  type AllowedWhatsAppOrderNumber,
+} from '@/lib/contact-utils'
+
+export interface SupportContactData {
+  email?: string | null
+  phone?: string | null
+  whatsapp?: string | null
+  whatsappOrderNumber?: AllowedWhatsAppOrderNumber[] | null
+}
 
 export interface PublicBusinessData {
   id: string
@@ -58,6 +70,7 @@ export interface PublicBusinessData {
 
 interface PublicReviewViewProps {
   business: PublicBusinessData
+  supportContact?: SupportContactData | null
   isEmbed?: boolean
   isPreview?: boolean
   initialPromptIndex?: number
@@ -66,6 +79,7 @@ interface PublicReviewViewProps {
 
 export function PublicReviewView({
   business,
+  supportContact,
   isEmbed = false,
   isPreview = false,
   initialPromptIndex,
@@ -100,6 +114,14 @@ export function PublicReviewView({
 
   // Locales for saved review templates
   const allSavedReviews = business.savedReviews || []
+  const isOutOfCredits = allSavedReviews.length === 0
+  const supportWhatsapp = resolveSupportWhatsApp(supportContact)
+  const supportWhatsappUrl = supportWhatsapp
+    ? buildWhatsAppSupportUrl({
+        whatsapp: supportWhatsapp,
+        message: `Hello ReviewNest Support! All review credits for "${business.name}" (${business.slug}) have been used. Please help recharge or add more credits.`,
+      })
+    : null
   const availableLocales = Array.from(new Set(allSavedReviews.map((r) => r.locale).filter(Boolean)))
   const [selectedLocale, setSelectedLocale] = useState<string>(
     availableLocales.length > 0 ? availableLocales[0] : 'en',
@@ -490,6 +512,7 @@ export function PublicReviewView({
 
   // Handle CTA Click: Copy review to clipboard and open Google Review link
   const handleOpenGoogle = async () => {
+    if (isOutOfCredits) return
     const textToCopy = reviewText.trim()
     if (isStreamingPrompt) {
       stopStreaming(reviewText)
@@ -889,6 +912,68 @@ export function PublicReviewView({
                       </p>
                     </form>
                   )}
+                </div>
+              ) : isOutOfCredits ? (
+                <div className="mt-5 border-t border-neutral-200/60 pt-4">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-5 text-center space-y-3">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                      <AlertCircle className="h-6 w-6" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-bold text-amber-950">
+                        Review credits exhausted
+                      </h3>
+                      <p className="text-xs text-amber-900/90 leading-relaxed max-w-sm mx-auto">
+                        All review credits for <strong>{business.name}</strong> have been used, so
+                        Google Reviews are currently unavailable. Please contact{' '}
+                        <strong>ReviewNest</strong> to recharge or add more credits.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 pt-1">
+                      {supportWhatsappUrl && (
+                        <a
+                          href={supportWhatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700"
+                        >
+                          <MessageSquareHeart className="h-3.5 w-3.5" />
+                          <span>Recharge via WhatsApp</span>
+                          <ExternalLink className="h-3 w-3 opacity-80" />
+                        </a>
+                      )}
+                      {supportContact?.email && (
+                        <a
+                          href={`mailto:${supportContact.email}?subject=${encodeURIComponent(
+                            `Recharge Review Credits — ${business.name}`,
+                          )}`}
+                          className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100/70"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>Email Support</span>
+                        </a>
+                      )}
+                      {supportContact?.phone && (
+                        <a
+                          href={`tel:${supportContact.phone}`}
+                          className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100/70"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>Call Support</span>
+                        </a>
+                      )}
+                      <Link
+                        href="/contact"
+                        target={isEmbed ? '_blank' : undefined}
+                        rel={isEmbed ? 'noopener noreferrer' : undefined}
+                        className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100/70"
+                      >
+                        <span>Contact Company</span>
+                        <ExternalLink className="h-3 w-3 opacity-70" />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <>
