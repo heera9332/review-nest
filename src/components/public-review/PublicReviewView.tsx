@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import {
   Star,
@@ -18,6 +18,7 @@ import {
   Loader2,
   AlertCircle,
   Send,
+  RefreshCw,
 } from 'lucide-react'
 import { getGoogleReviewDestinationUrl, getPublicBusinessUrl } from '@/lib/site-url'
 import { trackEvent } from '@/lib/track'
@@ -120,6 +121,49 @@ export function PublicReviewView({
   const [reviewText, setReviewText] = useState<string>(
     () => filteredPrompts[defaultPromptIndex]?.review || '',
   )
+  const [generationKey, setGenerationKey] = useState(0)
+  const [displayedPromptText, setDisplayedPromptText] = useState('')
+  const [isStreamingPrompt, setIsStreamingPrompt] = useState(false)
+  const streamIntervalRef = useRef<number | null>(null)
+
+  const stopStreaming = (finalText?: string) => {
+    if (streamIntervalRef.current !== null) {
+      window.clearInterval(streamIntervalRef.current)
+      streamIntervalRef.current = null
+    }
+    if (finalText !== undefined) {
+      setDisplayedPromptText(finalText)
+      setReviewText(finalText)
+    }
+    setIsStreamingPrompt(false)
+  }
+
+  const getPromptId = (item: { id?: string | null; review: string }) => item.id || item.review
+
+  const readSeenPromptIds = (sessionKey: string): string[] => {
+    if (typeof window === 'undefined') return []
+    try {
+      const stored = sessionStorage.getItem(sessionKey)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        return Array.isArray(parsed) ? parsed : []
+      }
+    } catch {
+      // ignore storage access errors
+    }
+    return []
+  }
+
+  const persistSeenPromptIds = (sessionKey: string, ids: string[]) => {
+    if (typeof window === 'undefined') return
+    try {
+      sessionStorage.setItem(sessionKey, JSON.stringify(ids))
+      // Persist session cookie so server-side rendering on refresh also respects the non-repeating session
+      document.cookie = `${sessionKey}=${encodeURIComponent(JSON.stringify(ids))}; path=/; SameSite=Lax`
+    } catch {
+      // ignore storage access errors
+    }
+  }
 
   // Track page view and QR scan in our internal analytics system:
   // Count views once per browser session per business, avoiding counts on every page refresh
@@ -165,23 +209,12 @@ export function PublicReviewView({
     }
 
     const sessionKey = `rn_seen_prompts_${business.id}_${selectedLocale}`
-    let seenIdentifiers: string[] = []
-
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = sessionStorage.getItem(sessionKey)
-        if (stored) {
-          seenIdentifiers = JSON.parse(stored)
-        }
-      } catch {
-        // ignore storage access errors
-      }
-    }
+    let seenIdentifiers = readSeenPromptIds(sessionKey)
 
     // Filter prompts that haven't been shown in this session yet
     const unseenPrompts = filteredPrompts
       .map((item, index) => ({ item, index }))
-      .filter(({ item }) => !seenIdentifiers.includes(item.id || item.review))
+      .filter(({ item }) => !seenIdentifiers.includes(getPromptId(item)))
 
     let chosenIndex: number
 
@@ -198,49 +231,138 @@ export function PublicReviewView({
 
     if (
       initialCandidate !== null &&
-      !seenIdentifiers.includes(
-        filteredPrompts[initialCandidate].id || filteredPrompts[initialCandidate].review,
-      )
+      !seenIdentifiers.includes(getPromptId(filteredPrompts[initialCandidate]))
     ) {
       chosenIndex = initialCandidate
-      seenIdentifiers.push(
-        filteredPrompts[chosenIndex].id || filteredPrompts[chosenIndex].review,
-      )
+      seenIdentifiers.push(getPromptId(filteredPrompts[chosenIndex]))
     } else if (unseenPrompts.length > 0) {
       // Pick a random unshown prompt
       const randomCandidate = unseenPrompts[Math.floor(Math.random() * unseenPrompts.length)]
       chosenIndex = randomCandidate.index
-      seenIdentifiers.push(
-        randomCandidate.item.id || randomCandidate.item.review,
-      )
+      seenIdentifiers.push(getPromptId(randomCandidate.item))
     } else {
       // All prompts have been shown in this session: reset cycle and pick a random one
       chosenIndex = Math.floor(Math.random() * filteredPrompts.length)
       const chosenItem = filteredPrompts[chosenIndex]
-      seenIdentifiers = [chosenItem.id || chosenItem.review]
+      seenIdentifiers = [getPromptId(chosenItem)]
     }
 
-    if (typeof window !== 'undefined') {
-      try {
-        sessionStorage.setItem(sessionKey, JSON.stringify(seenIdentifiers))
-        // Persist session cookie so server-side rendering on refresh also respects the non-repeating session
-        document.cookie = `${sessionKey}=${encodeURIComponent(JSON.stringify(seenIdentifiers))}; path=/; SameSite=Lax`
-      } catch {
-        // ignore storage access errors
-      }
-    }
+    persistSeenPromptIds(sessionKey, seenIdentifiers)
 
     setCurrentPromptIndex(chosenIndex)
     setReviewText(filteredPrompts[chosenIndex].review)
   }, [business.id, selectedLocale, filteredPrompts.length, initialPromptIndex])
 
   const currentPrompt = filteredPrompts[currentPromptIndex] || filteredPrompts[0]
+  const activePromptReview = currentPrompt?.review || ''
+
+  // Animate review notes text with an LLM-style streaming effect
+  useEffect(() => {
+    if (streamIntervalRef.current !== null) {
+      window.clearInterval(streamIntervalRef.current)
+      streamIntervalRef.current = null
+    }
+
+    if (!activePromptReview) {
+      setDisplayedPromptText('')
+      setIsStreamingPrompt(false)
+      return
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (prefersReducedMotion) {
+      setDisplayedPromptText(activePromptReview)
+      setIsStreamingPrompt(false)
+      return
+    }
+
+    setDisplayedPromptText('')
+    setIsStreamingPrompt(true)
+
+    let cursor = 0
+    // Adaptive chunk size so short reviews type briskly and long reviews finish in ~1.5-2s
+    const tickMs = 24
+    const targetTicks = Math.min(85, Math.max(20, Math.ceil(activePromptReview.length / 2)))
+    const chunkSize = Math.max(1, Math.ceil(activePromptReview.length / targetTicks))
+
+    streamIntervalRef.current = window.setInterval(() => {
+      cursor = Math.min(activePromptReview.length, cursor + chunkSize)
+      setDisplayedPromptText(activePromptReview.slice(0, cursor))
+
+      if (cursor >= activePromptReview.length) {
+        if (streamIntervalRef.current !== null) {
+          window.clearInterval(streamIntervalRef.current)
+          streamIntervalRef.current = null
+        }
+        setIsStreamingPrompt(false)
+      }
+    }, tickMs)
+
+    return () => {
+      if (streamIntervalRef.current !== null) {
+        window.clearInterval(streamIntervalRef.current)
+        streamIntervalRef.current = null
+      }
+    }
+  }, [activePromptReview, generationKey])
+
+  // Shuffle to another saved review and replay the streaming animation
+  const handleRegeneratePrompt = () => {
+    if (filteredPrompts.length === 0) return
+
+    if (filteredPrompts.length === 1) {
+      setReviewText(filteredPrompts[0].review)
+      setCopiedReview(false)
+      setGenerationKey((prev) => prev + 1)
+      return
+    }
+
+    const sessionKey = `rn_seen_prompts_${business.id}_${selectedLocale}`
+    let seenIdentifiers = readSeenPromptIds(sessionKey)
+
+    const unseenPrompts = filteredPrompts
+      .map((item, index) => ({ item, index }))
+      .filter(
+        ({ item, index }) =>
+          index !== currentPromptIndex && !seenIdentifiers.includes(getPromptId(item)),
+      )
+
+    let chosenIndex: number
+
+    if (unseenPrompts.length > 0) {
+      const randomCandidate = unseenPrompts[Math.floor(Math.random() * unseenPrompts.length)]
+      chosenIndex = randomCandidate.index
+      seenIdentifiers.push(getPromptId(randomCandidate.item))
+    } else {
+      // All prompts have been shown in this session: reset cycle and pick a different random one
+      const otherPrompts = filteredPrompts
+        .map((item, index) => ({ item, index }))
+        .filter(({ index }) => index !== currentPromptIndex)
+      const randomCandidate = otherPrompts[Math.floor(Math.random() * otherPrompts.length)]
+      chosenIndex = randomCandidate.index
+      seenIdentifiers = [getPromptId(randomCandidate.item)]
+    }
+
+    persistSeenPromptIds(sessionKey, seenIdentifiers)
+    setCurrentPromptIndex(chosenIndex)
+    setReviewText(filteredPrompts[chosenIndex].review)
+    setCopiedReview(false)
+    setGenerationKey((prev) => prev + 1)
+  }
 
   // Copy review text to clipboard
   const handleCopyReview = async () => {
-    if (!reviewText.trim()) return
+    const textToCopy = reviewText.trim()
+    if (!textToCopy) return
+    if (isStreamingPrompt) {
+      stopStreaming(reviewText)
+    }
     try {
-      await navigator.clipboard.writeText(reviewText.trim())
+      await navigator.clipboard.writeText(textToCopy)
       setCopiedReview(true)
       setTimeout(() => setCopiedReview(false), 2500)
     } catch {
@@ -343,6 +465,9 @@ export function PublicReviewView({
   // Handle CTA Click: Copy review to clipboard and open Google Review link
   const handleOpenGoogle = async () => {
     const textToCopy = reviewText.trim()
+    if (isStreamingPrompt) {
+      stopStreaming(reviewText)
+    }
 
     // Track redirect to Google in internal business stats
     trackEvent({
@@ -724,103 +849,94 @@ export function PublicReviewView({
                 </div>
               ) : (
                 <>
-                  {/* Single Random Saved Review Suggestion */}
-                  {currentPrompt && (
-                    <div className="mt-5 border-t border-neutral-200/60 pt-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
-                          <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                          Suggested Review
-                        </span>
-
-                        <div className="flex items-center gap-2">
-                          {/* Locale tabs if more than 1 locale */}
-                          {availableLocales.length > 1 && (
-                            <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
-                              {availableLocales.map((loc) => (
-                                <button
-                                  key={loc}
-                                  type="button"
-                                  onClick={() => setSelectedLocale(loc)}
-                                  className={`rounded-md px-2 py-0.5 uppercase font-medium transition cursor-pointer ${
-                                    selectedLocale === loc
-                                      ? 'bg-neutral-900 text-white'
-                                      : 'text-neutral-500 hover:text-neutral-900'
-                                  }`}
-                                >
-                                  {loc}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                  {/* Editable Review Textarea */}
+                  <div className="mt-5 border-t border-neutral-200/60 pt-4">
+                    {availableLocales.length > 1 && (
+                      <div className="mb-3 flex justify-end">
+                        <div className="inline-flex rounded-lg border bg-white p-0.5 text-[11px]">
+                          {availableLocales.map((loc) => (
+                            <button
+                              key={loc}
+                              type="button"
+                              onClick={() => setSelectedLocale(loc)}
+                              className={`rounded-md px-2 py-0.5 uppercase font-medium transition cursor-pointer ${
+                                selectedLocale === loc
+                                  ? 'bg-neutral-900 text-white'
+                                  : 'text-neutral-500 hover:text-neutral-900'
+                              }`}
+                            >
+                              {loc}
+                            </button>
+                          ))}
                         </div>
                       </div>
+                    )}
 
-                      {/* Single Prompt Card */}
-                      <div className="mt-2.5">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPrompt(currentPrompt.review)}
-                          className={`group relative flex w-full flex-col items-start rounded-xl border p-3.5 text-left text-xs transition cursor-pointer ${
-                            reviewText === currentPrompt.review
-                              ? 'border-indigo-500 bg-indigo-50/70 text-indigo-950 font-medium shadow-2xs ring-1 ring-indigo-500/20'
-                              : 'border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
-                          }`}
-                        >
-                          <p className="line-clamp-3 leading-relaxed italic">
-                            &ldquo;{currentPrompt.review}&rdquo;
-                          </p>
-                          <div className="mt-2 flex w-full items-center justify-between text-[11px]">
-                            {reviewText === currentPrompt.review ? (
-                              <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
-                                <Check className="h-3 w-3" />
-                                Ready in your notes
-                              </span>
-                            ) : (
-                              <span className="text-neutral-400 group-hover:text-indigo-600 transition">
-                                Tap to apply suggestion
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Editable Review Textarea */}
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="customer-review" className="text-xs font-medium text-neutral-700">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <label
+                        htmlFor="customer-review"
+                        className="inline-flex items-center text-xs font-medium text-neutral-700"
+                      >
                         Your Review Notes (Optional):
+                        {isStreamingPrompt && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-1.5 inline-block h-3 w-[2px] rounded-full bg-indigo-500 animate-pulse"
+                          />
+                        )}
                       </label>
-                      {reviewText && (
-                        <button
-                          type="button"
-                          onClick={handleCopyReview}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
-                        >
-                          {copiedReview ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-600" />
-                              <span className="text-emerald-600">Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>Copy Text</span>
-                            </>
-                          )}
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {filteredPrompts.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleRegeneratePrompt}
+                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 active:scale-[0.98] cursor-pointer"
+                            aria-label="Regenerate review"
+                          >
+                            <RefreshCw
+                              className={`h-3 w-3 ${isStreamingPrompt ? 'animate-spin text-indigo-600' : ''}`}
+                            />
+                            <span>Regenerate Review</span>
+                          </button>
+                        )}
+                        {reviewText && (
+                          <button
+                            type="button"
+                            onClick={handleCopyReview}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                          >
+                            {copiedReview ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-600" />
+                                <span className="text-emerald-600">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                <span>Copy Text</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <textarea
                       id="customer-review"
                       rows={3}
-                      value={reviewText}
-                      onChange={(e) => setReviewText(e.target.value)}
+                      value={isStreamingPrompt ? displayedPromptText : reviewText}
+                      onChange={(e) => {
+                        if (isStreamingPrompt) {
+                          stopStreaming()
+                        }
+                        setReviewText(e.target.value)
+                      }}
                       placeholder="Tap the suggestion above or write your experience here. We'll copy it for you when you proceed to Google!"
-                      className="w-full resize-none rounded-xl border border-neutral-200 bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className={`w-full resize-none rounded-xl border bg-white p-3 text-xs sm:text-sm text-neutral-800 placeholder-neutral-400 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                        isStreamingPrompt
+                          ? 'border-indigo-300 ring-1 ring-indigo-300/40'
+                          : 'border-neutral-200'
+                      }`}
                     />
                   </div>
 

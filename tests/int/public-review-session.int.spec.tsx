@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import React from 'react'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import {
   PublicReviewView,
   type PublicBusinessData,
 } from '@/components/public-review/PublicReviewView'
 
-describe('PublicReviewView Session & Shuffle Removal', () => {
+describe('PublicReviewView Session, Streaming & Regenerate', () => {
   const mockBusiness: PublicBusinessData = {
     id: 'test-biz-123',
     name: 'Sample Cafe',
@@ -29,18 +29,130 @@ describe('PublicReviewView Session & Shuffle Removal', () => {
     sessionStorage.clear()
   })
 
-  it('does NOT render any shuffle button or next idea links', () => {
-    render(<PublicReviewView business={mockBusiness} />)
+  it('renders a Regenerate Review button whenever saved reviews exist and hides it when none exist', () => {
+    const { unmount } = render(<PublicReviewView business={mockBusiness} />)
+    expect(screen.getByRole('button', { name: /Regenerate review/i })).toBeDefined()
+    unmount()
 
-    // Verify Shuffle button is completely absent
-    const shuffleButton = screen.queryByRole('button', { name: /shuffle/i })
-    expect(shuffleButton).toBeNull()
+    const { unmount: unmountSingle } = render(
+      <PublicReviewView
+        business={{
+          ...mockBusiness,
+          savedReviews: [mockBusiness.savedReviews![0]],
+        }}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Regenerate review/i })).toBeDefined()
+    unmountSingle()
 
-    // Verify 'Next idea' is not present
-    expect(screen.queryByText(/next idea/i)).toBeNull()
+    render(
+      <PublicReviewView
+        business={{
+          ...mockBusiness,
+          savedReviews: [],
+        }}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /Regenerate review/i })).toBeNull()
+  })
 
-    // Verify '(1 of 3)' counter is not present
-    expect(screen.queryByText(/\(1 of 3\)/i)).toBeNull()
+  it('streams text into Your Review Notes like an LLM and shuffles on Regenerate', () => {
+    vi.useFakeTimers()
+    try {
+      render(<PublicReviewView business={mockBusiness} initialPromptIndex={0} />)
+
+      const fullFirst = mockBusiness.savedReviews![0].review
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+
+      // Starts empty and streams progressively into Your Review Notes
+      expect(textarea.value).not.toBe(fullFirst)
+
+      act(() => {
+        vi.advanceTimersByTime(120)
+      })
+      const midText = textarea.value
+      expect(midText.length).toBeGreaterThan(0)
+      expect(midText.length).toBeLessThan(fullFirst.length)
+      expect(fullFirst.startsWith(midText)).toBe(true)
+
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(textarea.value).toBe(fullFirst)
+
+      // Clicking Regenerate switches to a different unseen review and streams it again
+      const regenerateButton = screen.getByRole('button', { name: /Regenerate review/i })
+      fireEvent.click(regenerateButton)
+
+      expect(textarea.value).not.toBe(fullFirst)
+      act(() => {
+        vi.advanceTimersByTime(120)
+      })
+      const secondMid = textarea.value
+      expect(secondMid.length).toBeGreaterThan(0)
+
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      const secondReview = textarea.value
+      expect(secondReview).not.toBe(fullFirst)
+      expect(secondReview.startsWith(secondMid)).toBe(true)
+
+      // Third click picks the remaining unseen review
+      fireEvent.click(regenerateButton)
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      const thirdReview = textarea.value
+      expect([fullFirst, secondReview]).not.toContain(thirdReview)
+
+      // Fourth click resets the cycle and still picks a different review than the current one
+      fireEvent.click(regenerateButton)
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      const fourthReview = textarea.value
+      expect(fourthReview).not.toBe(thirdReview)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stops streaming if user edits Your Review Notes manually and copies full text if clicked mid-stream', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+
+    vi.useFakeTimers()
+    try {
+      render(<PublicReviewView business={mockBusiness} initialPromptIndex={0} />)
+      const fullFirst = mockBusiness.savedReviews![0].review
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+
+      act(() => {
+        vi.advanceTimersByTime(120)
+      })
+      expect(textarea.value.length).toBeLessThan(fullFirst.length)
+
+      // Clicking Copy Text mid-stream copies full review and completes the textarea
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Copy Text/i }))
+      })
+      expect(writeText).toHaveBeenCalledWith(fullFirst)
+      expect(textarea.value).toBe(fullFirst)
+
+      // Regenerate and edit mid-stream: manual text must not be overwritten
+      fireEvent.click(screen.getByRole('button', { name: /Regenerate review/i }))
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+      fireEvent.change(textarea, { target: { value: 'My custom review!' } })
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(textarea.value).toBe('My custom review!')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('picks a random review on first visit and records it in sessionStorage', () => {
@@ -87,24 +199,28 @@ describe('PublicReviewView Session & Shuffle Removal', () => {
     expect(seen.length).toBe(1)
   })
 
-  it('renders initialPromptIndex from server directly without delay and registers it in session', () => {
-    // Render with initialPromptIndex 1 ('rev-2')
-    render(<PublicReviewView business={mockBusiness} initialPromptIndex={1} />)
+  it('streams initialPromptIndex from server into Your Review Notes and registers it in session', () => {
+    vi.useFakeTimers()
+    try {
+      // Render with initialPromptIndex 1 ('rev-2')
+      render(<PublicReviewView business={mockBusiness} initialPromptIndex={1} />)
 
-    // Verify textarea has review 2 pre-filled immediately
-    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
-    expect(textarea.value).toBe('Review Number 2: Great friendly staff!')
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(textarea.value).toBe('Review Number 2: Great friendly staff!')
 
-    // Verify suggestion button indicates ready in notes
-    expect(screen.getByText(/Ready in your notes/i)).toBeDefined()
-
-    // Verify session storage and cookie are populated with rev-2
-    const sessionKey = `rn_seen_prompts_${mockBusiness.id}_en`
-    const stored = sessionStorage.getItem(sessionKey)
-    expect(stored).toBeDefined()
-    const seen = JSON.parse(stored!)
-    expect(seen).toContain('rev-2')
-    expect(document.cookie).toContain(sessionKey)
+      // Verify session storage and cookie are populated with rev-2
+      const sessionKey = `rn_seen_prompts_${mockBusiness.id}_en`
+      const stored = sessionStorage.getItem(sessionKey)
+      expect(stored).toBeDefined()
+      const seen = JSON.parse(stored!)
+      expect(seen).toContain('rev-2')
+      expect(document.cookie).toContain(sessionKey)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('fills 0 stars by default and keeps internal feedback form hidden until user selects < 4 stars', () => {
