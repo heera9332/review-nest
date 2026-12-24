@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers.js'
@@ -6,6 +6,10 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Logo } from '@/components/landing/Logo'
 import { SignupForm } from '@/components/auth/SignupForm'
+import { isGoogleOAuthConfigured } from '@/services/googleOAuthService'
+import { Loader2 } from 'lucide-react'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'Sign Up — ReviewNest',
@@ -28,7 +32,16 @@ export default async function SignupPage() {
         <Link href="/" className="flex items-center justify-center">
           <Logo />
         </Link>
-        <SignupForm />
+        <Suspense
+          fallback={
+            <div className="flex flex-col items-center justify-center p-8">
+              <Loader2 className="h-6 w-6 animate-spin text-indigo-600 mb-2" />
+              <p className="text-xs text-muted-foreground">Loading sign up...</p>
+            </div>
+          }
+        >
+          <SignupForm googleEnabled={isGoogleOAuthConfigured()} />
+        </Suspense>
       </div>
     </div>
   )

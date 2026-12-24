@@ -2,3 +2,5 @@ allowBuilds:
   esbuild: true
   unrs-resolver: true
   sharp: true
+minimumReleaseAgeExclude:
+  - '@heera9332/payload-wp-media@1.0.0'

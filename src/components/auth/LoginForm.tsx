@@ -15,17 +15,24 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Loader2, AlertCircle } from 'lucide-react'
+import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton'
+import { getGoogleErrorMessage } from '@/lib/google-auth'
 
-export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) {
+export interface LoginFormProps extends React.ComponentProps<'div'> {
+  googleEnabled?: boolean
+}
+
+export function LoginForm({ className, googleEnabled = false, ...props }: LoginFormProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectParam = searchParams.get('redirect')
+  const googleErrorParam = searchParams.get('googleError')
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() => getGoogleErrorMessage(googleErrorParam))
 
   // Synchronize with active Payload session on client:
   // If user is already authenticated (e.g. logged into Payload admin),
@@ -102,9 +109,24 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) 
         <CardContent>
           <form onSubmit={handleSubmit}>
             <FieldGroup>
-              <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card text-xs">
-                continue with email
-              </FieldSeparator>
+              {googleEnabled && (
+                <>
+                  <GoogleAuthButton
+                    mode="login"
+                    redirectTo={redirectParam || '/dashboard'}
+                    label="Continue with Google"
+                  />
+                  <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card text-xs">
+                    or continue with email
+                  </FieldSeparator>
+                </>
+              )}
+
+              {!googleEnabled && (
+                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card text-xs">
+                  continue with email
+                </FieldSeparator>
+              )}
 
               {/* Error banner */}
               {error && (

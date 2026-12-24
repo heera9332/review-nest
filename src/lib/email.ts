@@ -185,22 +185,42 @@ export interface WelcomeEmailParams {
   email: string
   name?: string
   password?: string
+  authMethod?: 'password' | 'google'
   siteUrl?: string
 }
 
 /**
- * Sends a welcome email containing site URL, login URL, username/email, and password.
+ * Sends a welcome email containing site URL, login URL, and sign-in details.
  */
 export async function sendWelcomeEmail({
   email,
   name,
   password,
+  authMethod = 'password',
   siteUrl = getBaseSiteUrl(),
 }: WelcomeEmailParams) {
   const cleanSiteUrl = siteUrl.replace(/\/+$/, '')
   const loginUrl = `${cleanSiteUrl}/login`
+  const forgotPasswordUrl = `${cleanSiteUrl}/forgot-password`
   const displayName = name || email.split('@')[0]
-  const subject = 'Welcome to ReviewNest — Your Account Credentials'
+  const isGoogleSignup = authMethod === 'google'
+  const subject = isGoogleSignup
+    ? 'Welcome to ReviewNest — Your Account Is Ready'
+    : 'Welcome to ReviewNest — Your Account Credentials'
+
+  const credentialRowHtml = isGoogleSignup
+    ? `<tr>
+                          <td style="padding: 4px 0; font-weight: 600; color: #64748b;">Sign-in Method:</td>
+                          <td style="padding: 4px 0; font-weight: 600; color: #0f172a;">Google Account</td>
+                        </tr>`
+    : `<tr>
+                          <td style="padding: 4px 0; font-weight: 600; color: #64748b;">Password:</td>
+                          <td style="padding: 4px 0; font-family: monospace; font-size: 14px; color: #0f172a;">${password || '••••••••'}</td>
+                        </tr>`
+
+  const footerNoteHtml = isGoogleSignup
+    ? `You signed up with your Google account. Want to sign in with a password too? Use <a href="${forgotPasswordUrl}" style="color: #4f46e5; text-decoration: underline;">Forgot Password</a> to set one anytime.`
+    : `Please keep this email safe for your records. You can update your password at any time from your account settings.`
 
   const html = `
     <!doctype html>
@@ -242,10 +262,7 @@ export async function sendWelcomeEmail({
                           <td style="padding: 4px 0; font-weight: 600; color: #64748b;">Username / Email:</td>
                           <td style="padding: 4px 0; font-weight: 600; color: #0f172a;">${email}</td>
                         </tr>
-                        <tr>
-                          <td style="padding: 4px 0; font-weight: 600; color: #64748b;">Password:</td>
-                          <td style="padding: 4px 0; font-family: monospace; font-size: 14px; color: #0f172a;">${password || '••••••••'}</td>
-                        </tr>
+                        ${credentialRowHtml}
                       </table>
                     </div>
 
@@ -260,7 +277,7 @@ export async function sendWelcomeEmail({
                     </table>
 
                     <p style="margin: 0 0 16px 0; font-size: 13px; line-height: 20px; color: #6b7280;">
-                      Please keep this email safe for your records. You can update your password at any time from your account settings.
+                      ${footerNoteHtml}
                     </p>
 
                     <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
@@ -277,7 +294,24 @@ export async function sendWelcomeEmail({
     </html>
   `
 
-  const text = `
+  const text = isGoogleSignup
+    ? `
+Welcome to ReviewNest, ${displayName}!
+
+Your account has been created successfully using Google Sign-In.
+
+Website URL: ${cleanSiteUrl}
+Login Page: ${loginUrl}
+Username / Email: ${email}
+Sign-in Method: Google Account
+
+Want to set a password for email sign-in too? Visit ${forgotPasswordUrl}
+
+Log in to your account: ${loginUrl}
+
+If you have any questions, reach out to us at ${cleanSiteUrl}.
+  `.trim()
+    : `
 Welcome to ReviewNest, ${displayName}!
 
 Your account has been created successfully.

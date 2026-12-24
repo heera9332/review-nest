@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   KeyRound,
@@ -17,13 +17,21 @@ import {
   Loader2,
   Lock,
   Calendar,
-  ShieldAlert,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
+import { GoogleMark } from '@/components/auth/GoogleAuthButton'
+import { GOOGLE_AUTH_MESSAGES } from '@/lib/google-auth'
+
+export interface GoogleConnectionInfo {
+  configured: boolean
+  connected: boolean
+  email: string | null
+  connectedAt: string | null
+}
 
 export interface AccountViewProps {
   user: {
@@ -35,11 +43,92 @@ export interface AccountViewProps {
     updatedAt?: string
   }
   businessCount: number
+  googleConnection?: GoogleConnectionInfo
 }
 
-export function AccountView({ user, businessCount }: AccountViewProps) {
+export function AccountView({ user, businessCount, googleConnection }: AccountViewProps) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<'security' | 'profile'>('security')
+
+  // Connected Google account states
+  const [googleState, setGoogleState] = useState<GoogleConnectionInfo>(
+    googleConnection ?? {
+      configured: false,
+      connected: false,
+      email: null,
+      connectedAt: null,
+    },
+  )
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleBanner, setGoogleBanner] = useState<{
+    type: 'error' | 'success'
+    text: string
+  } | null>(null)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const statusParam = params.get('googleStatus')
+    const errorParam = params.get('googleError')
+    if (!statusParam && !errorParam) return
+
+    const nextBanner =
+      statusParam && GOOGLE_AUTH_MESSAGES[statusParam]
+        ? GOOGLE_AUTH_MESSAGES[statusParam]
+        : errorParam
+          ? GOOGLE_AUTH_MESSAGES[errorParam] || {
+              type: 'error' as const,
+              text: 'Could not connect Google account. Please try again.',
+            }
+          : null
+
+    params.delete('googleStatus')
+    params.delete('googleError')
+    const nextSearch = params.toString()
+    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+    window.history.replaceState({}, '', cleanUrl)
+
+    if (nextBanner) {
+      setGoogleBanner(nextBanner)
+    }
+  }, [])
+
+  const handleGoogleDisconnect = async () => {
+    setGoogleLoading(true)
+    setGoogleBanner(null)
+    try {
+      const res = await fetch('/api/users/oauth/google/disconnect', {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        setGoogleBanner({
+          type: 'error',
+          text: data.error || 'Failed to disconnect Google account.',
+        })
+        return
+      }
+      setGoogleState((prev) => ({
+        ...prev,
+        connected: false,
+        email: null,
+        connectedAt: null,
+      }))
+      setGoogleBanner({
+        type: 'success',
+        text: 'Google account disconnected. You can still sign in with your email and password.',
+      })
+      router.refresh()
+    } catch {
+      setGoogleBanner({
+        type: 'error',
+        text: 'Network error while disconnecting Google account.',
+      })
+    } finally {
+      setGoogleLoading(false)
+    }
+  }
 
   // Password update form states
   const [currentPassword, setCurrentPassword] = useState('')
@@ -367,7 +456,117 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
         {/* Right Column: Active Tab Content */}
         <div className="space-y-6 md:col-span-8">
           {activeTab === 'security' && (
-            <Card className="border-border/80 shadow-sm">
+            <>
+              {/* Connected Accounts Card */}
+              <Card className="border-border/80 shadow-sm">
+                <CardHeader className="border-b bg-muted/10 pb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background">
+                      <GoogleMark />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-base font-semibold text-foreground">
+                          Google Account
+                        </CardTitle>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            googleState.connected
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
+                              : 'bg-muted text-muted-foreground border border-border'
+                          }`}
+                        >
+                          {googleState.connected ? 'Connected' : 'Not connected'}
+                        </span>
+                      </div>
+                      <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                        Sign in faster using your Google account alongside email and password.
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="pt-5 space-y-4">
+                  {googleBanner && (
+                    <div
+                      className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs ${
+                        googleBanner.type === 'success'
+                          ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+                          : 'border-destructive/20 bg-destructive/10 text-destructive'
+                      }`}
+                    >
+                      {googleBanner.type === 'success' ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                      )}
+                      <span>{googleBanner.text}</span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="text-xs text-muted-foreground">
+                      {googleState.connected ? (
+                        <>
+                          Linked to{' '}
+                          <span className="font-semibold text-foreground">{googleState.email}</span>
+                          {googleState.connectedAt && (
+                            <>
+                              {' '}
+                              · Connected{' '}
+                              {new Date(googleState.connectedAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
+                            </>
+                          )}
+                        </>
+                      ) : googleState.configured ? (
+                        'Connect your Google account to enable one-click sign-in.'
+                      ) : (
+                        'Google Sign-In is not currently configured on the server.'
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {googleState.configured && (
+                        <a
+                          href="/api/users/oauth/google/authorize?mode=connect&redirect=%2Fdashboard%2Faccount"
+                          className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted/60"
+                        >
+                          <GoogleMark className="h-4 w-4" />
+                          <span>
+                            {googleState.connected ? 'Change Account' : 'Connect Google'}
+                          </span>
+                        </a>
+                      )}
+
+                      {googleState.connected && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={googleLoading}
+                          onClick={() => void handleGoogleDisconnect()}
+                          className="text-xs text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          {googleLoading ? (
+                            <>
+                              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                              Disconnecting...
+                            </>
+                          ) : (
+                            'Disconnect'
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/80 shadow-sm">
               <CardHeader className="border-b bg-muted/10 pb-4">
                 <div className="flex items-center gap-2">
                   <div className="rounded-md bg-indigo-50 p-2 text-indigo-600 border border-indigo-100">
@@ -603,6 +802,7 @@ export function AccountView({ user, businessCount }: AccountViewProps) {
                 </form>
               </CardContent>
             </Card>
+            </>
           )}
 
           {activeTab === 'profile' && (

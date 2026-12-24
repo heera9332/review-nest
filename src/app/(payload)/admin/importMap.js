@@ -1,3 +1,4 @@
+import { GoogleAccountSettings as GoogleAccountSettings_98d1c7200c04d3bea1fa1dd5286e8fcc } from '../../../components/admin/GoogleAccountSettings'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { OverviewComponent as OverviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
@@ -30,12 +31,14 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { GoogleLoginSection as GoogleLoginSection_902885d442a69a7b3fd720450be9a1a5 } from '../../../components/admin/GoogleLoginSection'
 import { AnalyticsDashboardWidget as AnalyticsDashboardWidget_18eeb1eeefbd7ec7de2d7a8c8d828f07 } from '../../../components/admin/AnalyticsDashboardWidget'
 import { MediaSettings as MediaSettings_831393f21df9338c4f075cefbb725cb7 } from '@heera9332/payload-wp-media/rsc'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "./components/admin/GoogleAccountSettings#GoogleAccountSettings": GoogleAccountSettings_98d1c7200c04d3bea1fa1dd5286e8fcc,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/plugin-seo/client#OverviewComponent": OverviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaTitleComponent": MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c0860,
@@ -68,6 +71,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "./components/admin/GoogleLoginSection#GoogleLoginSection": GoogleLoginSection_902885d442a69a7b3fd720450be9a1a5,
   "./components/admin/AnalyticsDashboardWidget#AnalyticsDashboardWidget": AnalyticsDashboardWidget_18eeb1eeefbd7ec7de2d7a8c8d828f07,
   "@heera9332/payload-wp-media/rsc#MediaSettings": MediaSettings_831393f21df9338c4f075cefbb725cb7,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1

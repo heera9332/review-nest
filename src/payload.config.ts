@@ -35,6 +35,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
+      afterLogin: ['./components/admin/GoogleLoginSection#GoogleLoginSection'],
       beforeDashboard: ['./components/admin/AnalyticsDashboardWidget#AnalyticsDashboardWidget'],
     },
   },

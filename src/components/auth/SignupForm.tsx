@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,15 +15,25 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton'
+import { getGoogleErrorMessage } from '@/lib/google-auth'
 
-export function SignupForm({ className, ...props }: React.ComponentProps<'div'>) {
+export interface SignupFormProps extends React.ComponentProps<'div'> {
+  googleEnabled?: boolean
+}
+
+export function SignupForm({ className, googleEnabled = false, ...props }: SignupFormProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectParam = searchParams.get('redirect')
+  const googleErrorParam = searchParams.get('googleError')
+
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() => getGoogleErrorMessage(googleErrorParam))
   const [success, setSuccess] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,9 +112,24 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'div'>)
           ) : (
             <form onSubmit={handleSubmit}>
               <FieldGroup>
-                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card text-xs">
-                  Register with email
-                </FieldSeparator>
+                {googleEnabled && (
+                  <>
+                    <GoogleAuthButton
+                      mode="signup"
+                      redirectTo={redirectParam || '/dashboard'}
+                      label="Sign up with Google"
+                    />
+                    <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card text-xs">
+                      or register with email
+                    </FieldSeparator>
+                  </>
+                )}
+
+                {!googleEnabled && (
+                  <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card text-xs">
+                    Register with email
+                  </FieldSeparator>
+                )}
 
                 {/* Error Banner */}
                 {error && (

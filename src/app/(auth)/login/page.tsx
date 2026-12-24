@@ -6,7 +6,10 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { Logo } from '@/components/landing/Logo'
 import { LoginForm } from '@/components/auth/LoginForm'
+import { isGoogleOAuthConfigured } from '@/services/googleOAuthService'
 import { Loader2 } from 'lucide-react'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'Sign In — ReviewNest',
@@ -50,7 +53,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </div>
           }
         >
-          <LoginForm />
+          <LoginForm googleEnabled={isGoogleOAuthConfigured()} />
         </Suspense>
       </div>
     </div>

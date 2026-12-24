@@ -5,6 +5,7 @@ import { getPayload, type Where } from 'payload'
 import config from '@/payload.config'
 import { AccountView } from './AccountView'
 import { isStaffUser } from '@/lib/roles'
+import { formatGoogleConnectionStatus } from '@/services/googleOAuthService'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,6 +39,10 @@ export default async function AccountPage() {
     console.error('Failed to count businesses for account page:', err)
   }
 
+  const googleConnection = formatGoogleConnectionStatus(
+    user as unknown as Record<string, unknown>,
+  )
+
   return (
     <AccountView
       user={{
@@ -49,6 +54,7 @@ export default async function AccountPage() {
         updatedAt: user.updatedAt,
       }}
       businessCount={businessCount}
+      googleConnection={googleConnection}
     />
   )
 }

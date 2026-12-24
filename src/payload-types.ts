@@ -189,6 +189,11 @@ export interface User {
   name?: string | null;
   role: 'admin' | 'employee' | 'subscriber' | 'vendor';
   status?: ('active' | 'blocked' | 'pending') | null;
+  googleAccount?: {
+    googleId?: string | null;
+    email?: string | null;
+    connectedAt?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -839,6 +844,13 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   status?: T;
+  googleAccount?:
+    | T
+    | {
+        googleId?: T;
+        email?: T;
+        connectedAt?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
