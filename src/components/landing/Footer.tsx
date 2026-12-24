@@ -109,6 +109,14 @@ export function Footer({ contactSettings }: FooterProps) {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/track-order"
+                  className="hover:text-indigo-600 font-medium transition-colors"
+                >
+                  Track Your Order
+                </Link>
+              </li>
+              <li>
                 <Link href="/#features" className="hover:text-neutral-900 transition-colors">
                   Features
                 </Link>

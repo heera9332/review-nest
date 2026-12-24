@@ -105,6 +105,13 @@ export default async function ShopPage() {
                   stock
                 </p>
               </div>
+              <Link
+                href="/track-order"
+                className="inline-flex items-center gap-2 self-start rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 shadow-xs transition-colors hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 sm:self-auto"
+              >
+                <Truck className="h-3.5 w-3.5 text-indigo-600" />
+                <span>Track an Order</span>
+              </Link>
             </div>
 
             {/* Products Grid */}

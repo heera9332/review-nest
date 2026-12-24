@@ -664,6 +664,38 @@ export interface Order {
     country?: string | null;
     phone?: string | null;
   };
+  /**
+   * Optional customer_reference_number passed to DTDC if different from Order Number.
+   */
+  referenceNumber?: string | null;
+  /**
+   * Automatically synced from DTDC Tracking API.
+   */
+  trackingStatus?: string | null;
+  estimatedDelivery?: string | null;
+  lastTrackedAt?: string | null;
+  /**
+   * Provide a direct tracking link when using a non-DTDC courier.
+   */
+  trackingUrl?: string | null;
+  trackingSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Auto-generated if left blank. Customers can use this ID to track their order.
+   */
+  orderNumber?: string | null;
+  courierProvider?: ('dtdc' | 'other') | null;
+  /**
+   * DTDC consignment / AWB number (cnno) used for live shipment tracking.
+   */
+  trackingNumber?: string | null;
   customer?: (string | null) | User;
   customerEmail?: string | null;
   transactions?: (string | Transaction)[] | null;
@@ -1196,6 +1228,15 @@ export interface OrdersSelect<T extends boolean = true> {
         country?: T;
         phone?: T;
       };
+  referenceNumber?: T;
+  trackingStatus?: T;
+  estimatedDelivery?: T;
+  lastTrackedAt?: T;
+  trackingUrl?: T;
+  trackingSnapshot?: T;
+  orderNumber?: T;
+  courierProvider?: T;
+  trackingNumber?: T;
   customer?: T;
   customerEmail?: T;
   transactions?: T;

@@ -3,11 +3,15 @@ import {
   slugField,
   type CollectionAfterChangeHook,
   type CollectionAfterDeleteHook,
+  type CollectionBeforeValidateHook,
   type CollectionConfig,
+  type Field,
   type Plugin,
+  type TabsField,
   type UploadField,
 } from 'payload'
 import { Users } from '@/collections/Users'
+import { generateOrderNumber } from '@/lib/order-tracking'
 import {
   revalidateProductAfterChange,
   revalidateProductAfterDelete,
@@ -218,8 +222,212 @@ function overrideVariantsCollection({
   }
 }
 
+const normalizeOrderTrackingBeforeValidate: CollectionBeforeValidateHook = ({
+  data,
+  operation,
+}) => {
+  if (!data) return data
+
+  if (typeof data.trackingNumber === 'string') {
+    data.trackingNumber = data.trackingNumber.trim() || null
+  }
+  if (typeof data.referenceNumber === 'string') {
+    data.referenceNumber = data.referenceNumber.trim() || null
+  }
+  if (typeof data.orderNumber === 'string') {
+    const trimmed = data.orderNumber.trim()
+    data.orderNumber = trimmed || undefined
+  }
+
+  if (operation === 'create' && !data.orderNumber) {
+    data.orderNumber = generateOrderNumber()
+  }
+
+  return data
+}
+
+const trackingSidebarFields: Field[] = [
+  {
+    name: 'orderNumber',
+    type: 'text',
+    label: 'Order Number',
+    unique: true,
+    index: true,
+    admin: {
+      position: 'sidebar',
+      placeholder: 'RN-261224-ABCD',
+      description: 'Auto-generated if left blank. Customers can use this ID to track their order.',
+    },
+  },
+  {
+    name: 'courierProvider',
+    type: 'select',
+    label: 'Courier Provider',
+    defaultValue: 'dtdc',
+    options: [
+      { label: 'DTDC', value: 'dtdc' },
+      { label: 'Other Courier', value: 'other' },
+    ],
+    admin: {
+      position: 'sidebar',
+    },
+  },
+  {
+    name: 'trackingNumber',
+    type: 'text',
+    label: 'Tracking / AWB Number',
+    index: true,
+    admin: {
+      position: 'sidebar',
+      placeholder: '7D111521048',
+      description: 'DTDC consignment / AWB number (cnno) used for live shipment tracking.',
+    },
+  },
+]
+
+const trackingTabFields: Field[] = [
+  {
+    type: 'row',
+    fields: [
+      {
+        name: 'referenceNumber',
+        type: 'text',
+        label: 'DTDC Reference Number',
+        index: true,
+        admin: {
+          width: '50%',
+          placeholder: 'Optional customer reference number',
+          description:
+            'Optional customer_reference_number passed to DTDC if different from Order Number.',
+        },
+      },
+      {
+        name: 'trackingStatus',
+        type: 'text',
+        label: 'Latest Courier Status',
+        admin: {
+          width: '50%',
+          readOnly: true,
+          description: 'Automatically synced from DTDC Tracking API.',
+        },
+      },
+    ],
+  },
+  {
+    type: 'row',
+    fields: [
+      {
+        name: 'estimatedDelivery',
+        type: 'text',
+        label: 'Expected Delivery Date',
+        admin: {
+          width: '50%',
+          placeholder: 'e.g. 29 May 2025',
+        },
+      },
+      {
+        name: 'lastTrackedAt',
+        type: 'date',
+        label: 'Last Synced At',
+        admin: {
+          width: '50%',
+          readOnly: true,
+          date: {
+            pickerAppearance: 'dayAndTime',
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'trackingUrl',
+    type: 'text',
+    label: 'External Tracking URL',
+    admin: {
+      placeholder: 'https://...',
+      description: 'Provide a direct tracking link when using a non-DTDC courier.',
+      condition: (data) => data?.courierProvider === 'other',
+    },
+  },
+  {
+    name: 'trackingPanel',
+    type: 'ui',
+    admin: {
+      components: {
+        Field: './components/admin/OrderTrackingPanel#OrderTrackingPanel',
+      },
+    },
+  },
+  {
+    name: 'trackingSnapshot',
+    type: 'json',
+    label: 'Cached Tracking Snapshot',
+    admin: {
+      hidden: true,
+    },
+  },
+]
+
+function overrideOrdersCollection({
+  defaultCollection,
+}: {
+  defaultCollection: CollectionConfig
+}): CollectionConfig {
+  const existingFields = defaultCollection.fields || []
+  const tabsIndex = existingFields.findIndex((field) => field.type === 'tabs')
+
+  let fields: Field[]
+  if (tabsIndex >= 0) {
+    const existingTabsField = existingFields[tabsIndex] as TabsField
+    const updatedTabsField: TabsField = {
+      ...existingTabsField,
+      tabs: [
+        ...existingTabsField.tabs,
+        {
+          label: 'Tracking',
+          fields: trackingTabFields,
+        },
+      ],
+    }
+
+    fields = [
+      ...existingFields.slice(0, tabsIndex),
+      updatedTabsField,
+      ...trackingSidebarFields,
+      ...existingFields.slice(tabsIndex + 1),
+    ]
+  } else {
+    fields = [...existingFields, ...trackingSidebarFields, ...trackingTabFields]
+  }
+
+  return {
+    ...defaultCollection,
+    hooks: {
+      ...(defaultCollection.hooks || {}),
+      beforeValidate: [
+        ...(defaultCollection.hooks?.beforeValidate || []),
+        normalizeOrderTrackingBeforeValidate,
+      ],
+    },
+    admin: {
+      ...defaultCollection.admin,
+      useAsTitle: 'orderNumber',
+      defaultColumns: [
+        'orderNumber',
+        'trackingNumber',
+        'trackingStatus',
+        'status',
+        'customerEmail',
+        'amount',
+        'createdAt',
+      ],
+    },
+    fields,
+  }
+}
+
 /**
- * Configures the Payload ecommerce plugin with INR/USD currencies, role-based access, and custom product/variant fields.
+ * Configures the Payload ecommerce plugin with INR/USD currencies, role-based access, and custom product/variant/order fields.
  */
 export function createEcommercePlugin(): Plugin {
   return ecommercePlugin({
@@ -230,6 +438,9 @@ export function createEcommercePlugin(): Plugin {
     access: ecommerceAccess,
     customers: {
       slug: Users.slug,
+    },
+    orders: {
+      ordersCollectionOverride: overrideOrdersCollection,
     },
     products: {
       productsCollectionOverride: overrideProductsCollection,

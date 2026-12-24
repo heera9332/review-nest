@@ -31,6 +31,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { OrderTrackingPanel as OrderTrackingPanel_35ae95126acb26298628470cc1dc5794 } from '../../../components/admin/OrderTrackingPanel'
 import { GoogleLoginSection as GoogleLoginSection_902885d442a69a7b3fd720450be9a1a5 } from '../../../components/admin/GoogleLoginSection'
 import { AnalyticsDashboardWidget as AnalyticsDashboardWidget_18eeb1eeefbd7ec7de2d7a8c8d828f07 } from '../../../components/admin/AnalyticsDashboardWidget'
 import { MediaSettings as MediaSettings_831393f21df9338c4f075cefbb725cb7 } from '@heera9332/payload-wp-media/rsc'
@@ -71,6 +72,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "./components/admin/OrderTrackingPanel#OrderTrackingPanel": OrderTrackingPanel_35ae95126acb26298628470cc1dc5794,
   "./components/admin/GoogleLoginSection#GoogleLoginSection": GoogleLoginSection_902885d442a69a7b3fd720450be9a1a5,
   "./components/admin/AnalyticsDashboardWidget#AnalyticsDashboardWidget": AnalyticsDashboardWidget_18eeb1eeefbd7ec7de2d7a8c8d828f07,
   "@heera9332/payload-wp-media/rsc#MediaSettings": MediaSettings_831393f21df9338c4f075cefbb725cb7,
